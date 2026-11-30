@@ -28,6 +28,7 @@ import {
   RegistroPreguntaEnCursoDelegado,
   RegistroRespuestasAbiertasDelegado,
 } from './infrastructure/registros-integracion';
+import { SaludController } from './interface/salud.controller';
 
 /**
  * Shared Kernel: abstracciones compartidas entre módulos (eventos, persistencia, autorización,
@@ -35,6 +36,8 @@ import {
  */
 @Global()
 @Module({
+  // El pulso de la API (GET /api/v1/salud) para el vigilante del servidor.
+  controllers: [SaludController],
   providers: [
     PrismaService,
     BusEventosOutbox,

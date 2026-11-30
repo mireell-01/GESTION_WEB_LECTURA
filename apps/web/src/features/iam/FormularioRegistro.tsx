@@ -120,6 +120,13 @@ export function FormularioRegistro() {
           error={errorConfirmacion}
           required
         />
+        <p className="texto-suave" style={{ margin: 0, fontSize: 'var(--la-texto-sm)' }}>
+          Al crear tu cuenta aceptas la{' '}
+          <Link href="/privacidad" target="_blank" rel="noopener">
+            política de privacidad
+          </Link>
+          .
+        </p>
         <Boton type="submit" bloque cargando={enviando}>
           Crear cuenta
         </Boton>

@@ -61,7 +61,13 @@ function FormularioConsentimiento({ onListo }: { onListo: () => void }) {
         <Campo etiqueta="Tu nombre completo" value={nombre} onChange={(e) => setNombre(e.target.value)} />
         <label className="fila" style={{ gap: 'var(--la-espacio-2)', alignItems: 'flex-start' }}>
           <input type="checkbox" checked={acepta} onChange={(e) => setAcepta(e.target.checked)} style={{ width: 22, height: 22 }} />
-          <span>Soy la persona adulta responsable y acepto la política de privacidad de LectoAventura.</span>
+          <span>
+            Soy la persona adulta responsable y acepto la{' '}
+            <Link href="/privacidad" target="_blank" rel="noopener">
+              política de privacidad
+            </Link>{' '}
+            de LectoAventura.
+          </span>
         </label>
         <Boton type="submit" cargando={enviando} disabled={!acepta || nombre.trim().length < 3}>
           Dar consentimiento

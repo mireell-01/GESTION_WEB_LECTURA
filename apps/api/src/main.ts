@@ -8,6 +8,11 @@ try {
   // Sin .env: se usan las variables del entorno.
 }
 
+// En producción, si falta configurar algo (correo, https, secretos), se detiene aquí y dice qué falta.
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const { verificarEntornoDeProduccion } = require('./modules/shared-kernel/public-api') as typeof import('./modules/shared-kernel/public-api');
+verificarEntornoDeProduccion();
+
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const { AppModule } = require('./app.module') as typeof import('./app.module');
 // eslint-disable-next-line @typescript-eslint/no-require-imports

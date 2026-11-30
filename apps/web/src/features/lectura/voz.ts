@@ -1,10 +1,11 @@
 'use client';
 
 /**
- * Voz en el navegador, sin enviar audio a ningún servidor:
+ * Voz en el navegador; LectoAventura nunca recibe ni guarda audio:
  *  - RF-050: lectura en voz alta (síntesis), oración por oración, a 0,75×, 1× o 1,25×.
- *  - RF-049: dictado (reconocimiento): el niño ve el texto y lo confirma antes de enviarlo; el audio
- *    nunca se guarda ni se envía.
+ *  - RF-049: dictado (reconocimiento): el niño ve el texto y lo confirma antes de enviarlo; a nuestra API solo
+ *    llega ese texto. Ojo: el reconocimiento lo hace el navegador y algunos (como Chrome) procesan la voz en los
+ *    servidores de su fabricante; por eso lo explica la política de privacidad (/privacidad).
  */
 
 export const VELOCIDADES = [0.75, 1, 1.25] as const;
