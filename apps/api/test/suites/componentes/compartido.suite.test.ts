@@ -2,3 +2,4 @@
 //   npm run test:suite -- componentes/compartido
 import '../../unit/compartido/bus-eventos.spec';
 import '../../unit/compartido/despliegue.spec';
+import '../../unit/compartido/public-api.spec';
