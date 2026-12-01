@@ -23,6 +23,7 @@ import '../unit/escuela/por-archivo/consultar-asignaciones.use-case.spec';
 import '../unit/escuela/por-archivo/consultar-aulas.use-case.spec';
 import '../unit/escuela/por-archivo/crear-aula.use-case.spec';
 import '../unit/escuela/por-archivo/escuela.facade.spec';
+import '../unit/escuela/por-archivo/escuela.providers.spec';
 import '../unit/escuela/por-archivo/fecha-lima.spec';
 import '../unit/escuela/por-archivo/generador-tarjetas.spec';
 import '../unit/escuela/por-archivo/generar-tarjetas.use-case.spec';

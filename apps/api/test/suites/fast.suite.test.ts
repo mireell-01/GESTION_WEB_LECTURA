@@ -30,6 +30,7 @@ import '../unit/escuela/por-archivo/crear-aula.use-case.spec';
 import '../unit/escuela/por-archivo/errores-escuela.spec';
 import '../unit/escuela/por-archivo/escuela.dto.spec';
 import '../unit/escuela/por-archivo/escuela.facade.spec';
+import '../unit/escuela/por-archivo/escuela.providers.spec';
 import '../unit/escuela/por-archivo/eventos-escuela.spec';
 import '../unit/escuela/por-archivo/fecha-lima.spec';
 import '../unit/escuela/por-archivo/generador-tarjetas.spec';
