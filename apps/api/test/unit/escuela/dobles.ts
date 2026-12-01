@@ -74,7 +74,9 @@ export class InvitacionesEnMemoria implements InvitacionRepository {
   }
   async reclamar(i: InvitacionFamiliar) {
     const actual = this.filas.get(i.id);
-    if (!actual || actual.usadaEn) return false;
+    // Igual que la base: solo si nadie la usó y no había vencido al usarla.
+    const momento = i.propsSnapshot.usadaEn ?? new Date();
+    if (!actual || actual.usadaEn || !(actual.expiraEn > momento)) return false;
     this.filas.set(i.id, { ...i.propsSnapshot });
     return true;
   }
