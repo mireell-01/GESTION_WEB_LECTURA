@@ -1,0 +1,3 @@
+# Los guiones y archivos del servidor Linux siempre con saltos de línea LF.
+infra/oracle/* text eol=lf
+*.sh text eol=lf
