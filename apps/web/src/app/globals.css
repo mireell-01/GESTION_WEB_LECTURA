@@ -336,6 +336,38 @@ p {
   max-width: 860px;
 }
 
+/* ── Política de privacidad (/privacidad): texto largo, cómodo de leer ── */
+.politica {
+  line-height: 1.6;
+}
+
+.politica__seccion {
+  margin-top: var(--la-espacio-4);
+  padding-top: var(--la-espacio-3);
+  border-top: 1px solid var(--la-color-borde);
+}
+
+.politica__seccion h2 {
+  margin: 0 0 var(--la-espacio-2);
+  font-size: var(--la-texto-lg);
+  color: var(--la-color-primario-fuerte);
+}
+
+.politica__seccion p {
+  margin: 0 0 var(--la-espacio-2);
+}
+
+.politica__seccion ul {
+  margin: 0 0 var(--la-espacio-2);
+  padding-left: 1.25rem;
+  display: grid;
+  gap: var(--la-espacio-1);
+}
+
+.politica__volver {
+  margin: var(--la-espacio-4) 0 0;
+}
+
 /* ── Ingreso del niño (tablet activada → avatares → PIN) ───────────────── */
 .ing {
   min-height: 100dvh;

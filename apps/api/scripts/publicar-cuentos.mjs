@@ -11,6 +11,10 @@
 // Las misiones que ya existen se saltan.
 //
 // Uso, con la API en marcha:  npm run contenido:publicar --workspace @lectoaventura/api
+//
+// Producción (LectoAventura publicada, por ejemplo en Render + Neon), desde tu computadora y solo a propósito:
+//   DATABASE_URL = la conexión de producción (con sslmode=require) y API_URL = https://…/api/v1, y el comando con
+//   «-- --remoto». Las cuentas de contenido reciben claves al azar que nadie conoce. Guía: infra/render/LEEME.md.
 import { randomBytes } from 'node:crypto';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -36,18 +40,27 @@ function salir(mensaje) {
   process.exit(1);
 }
 
-if (process.env.NODE_ENV === 'production') salir('Este comando es solo para desarrollo.');
-if (!['localhost', '127.0.0.1', '::1'].includes(new URL(process.env.DATABASE_URL ?? 'postgresql://x').hostname)) {
-  salir('Solo funciona con una base de datos local.');
+// Destino: la base local (desarrollo) o, solo con --remoto, la de LectoAventura publicada.
+const REMOTO = process.argv.includes('--remoto');
+const destino = new URL(process.env.DATABASE_URL ?? 'postgresql://x');
+const baseLocal = ['localhost', '127.0.0.1', '::1'].includes(destino.hostname);
+
+if (process.env.NODE_ENV === 'production') salir('Corre este comando desde tu computadora, no dentro del servidor.');
+if (!REMOTO && !baseLocal) salir('Solo funciona con una base de datos local. Para la de producción usa --remoto (infra/render/LEEME.md).');
+if (REMOTO) {
+  if (baseLocal) salir('Con --remoto, DATABASE_URL debe ser la base de producción, no la local.');
+  if (destino.searchParams.get('sslmode') !== 'require') salir('La conexión con la base de producción debe ir cifrada: DATABASE_URL necesita sslmode=require.');
+  if (!API.startsWith('https://')) salir('Con --remoto, API_URL debe ser la dirección https de LectoAventura publicada, terminada en /api/v1.');
 }
 
-// Cada pedido sale de una dirección de documentación distinta: el límite de ingresos por IP (RNF-019) no frena la carga.
+// En local, cada pedido sale de una dirección de documentación distinta: el límite de ingresos por IP (RNF-019) no
+// frena la carga. En producción no se inventa ninguna dirección (la API solo confía en su propio balanceador).
 const ip = () => `2001:db8::${Math.floor(Math.random() * 0x10000).toString(16)}:${Math.floor(Math.random() * 0x10000).toString(16)}`;
 
 async function llamar(metodo, ruta, cuerpo, cabeceras = {}) {
   const r = await fetch(`${API}${ruta}`, {
     method: metodo,
-    headers: { 'Content-Type': 'application/json', 'X-Forwarded-For': ip(), ...cabeceras },
+    headers: { 'Content-Type': 'application/json', ...(REMOTO ? {} : { 'X-Forwarded-For': ip() }), ...cabeceras },
     body: cuerpo === undefined ? undefined : JSON.stringify(cuerpo),
   });
   if (!r.ok) salir(`${metodo} ${ruta} respondió ${r.status}: ${await r.text()}`);

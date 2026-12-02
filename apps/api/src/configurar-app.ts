@@ -1,7 +1,7 @@
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import type { Express } from 'express';
 
-import { contextoSolicitud, FiltroErrores, idPeticion } from './modules/shared-kernel/public-api';
+import { cabecerasSeguridad, contextoSolicitud, FiltroErrores, idPeticion } from './modules/shared-kernel/public-api';
 
 /** Versión mayor del API en la ruta (SRS §7, "Versionado"). */
 export const PREFIJO_API = 'api/v1';
@@ -13,7 +13,11 @@ export const PREFIJO_API = 'api/v1';
 export function configurarApp(app: INestApplication): INestApplication {
   // La IP real del cliente llega en X-Forwarded-For desde el proxy (Next.js en local, CDN/ALB en la nube);
   // solo se confía en proxies conocidos para que el límite de tasa por IP (RNF-019) no se pueda burlar.
-  (app.getHttpAdapter().getInstance() as Express).set('trust proxy', process.env['TRUST_PROXY'] ?? 'loopback');
+  const express = app.getHttpAdapter().getInstance() as Express;
+  express.set('trust proxy', process.env['TRUST_PROXY'] ?? 'loopback');
+  // No anunciar con qué está hecha la API (pista gratis para un atacante).
+  express.disable('x-powered-by');
+  app.use(cabecerasSeguridad);
   app.use(idPeticion);
   // RF-077: la IP de cada solicitud acompaña a sus acciones hasta la auditoría.
   app.use(contextoSolicitud);

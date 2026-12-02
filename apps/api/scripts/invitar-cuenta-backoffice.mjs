@@ -10,6 +10,10 @@
 // "recuperar contraseña" (RF-004): la persona elige su contraseña desde ese enlace y, al entrar,
 // el backoffice le pide configurar la verificación en dos pasos (RF-011). Nunca se escribe ni se
 // muestra una contraseña.
+//
+// Producción (la primera cuenta de administración de LectoAventura publicada), desde tu computadora y solo a
+// propósito: DATABASE_URL = la conexión de producción (con sslmode=require), API_URL = https://…/api/v1 y
+// «-- --remoto» al final del comando. El enlace para elegir la contraseña llega por correo. Guía: infra/render/LEEME.md.
 import { randomBytes, randomUUID } from 'node:crypto';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -37,9 +41,18 @@ function salir(mensaje) {
   process.exit(1);
 }
 
-if (process.env.NODE_ENV === 'production') salir('Este comando es solo para desarrollo.');
+// Destino: la base local (desarrollo) o, solo con --remoto, la de LectoAventura publicada.
+const remoto = process.argv.includes('--remoto');
 const base = new URL(process.env.DATABASE_URL ?? 'postgresql://x');
-if (!['localhost', '127.0.0.1', '::1'].includes(base.hostname)) salir('Solo funciona con una base de datos local.');
+const baseLocal = ['localhost', '127.0.0.1', '::1'].includes(base.hostname);
+if (process.env.NODE_ENV === 'production') salir('Corre este comando desde tu computadora, no dentro del servidor.');
+if (!remoto && !baseLocal) salir('Solo funciona con una base de datos local. Para la de producción usa --remoto (infra/render/LEEME.md).');
+if (remoto) {
+  if (baseLocal) salir('Con --remoto, DATABASE_URL debe ser la base de producción, no la local.');
+  if (base.searchParams.get('sslmode') !== 'require') salir('La conexión con la base de producción debe ir cifrada: DATABASE_URL necesita sslmode=require.');
+  if (!api.startsWith('https://')) salir('Con --remoto, API_URL debe ser la dirección https de LectoAventura publicada, terminada en /api/v1.');
+}
+const web = remoto ? new URL(api).origin : 'http://localhost:3002';
 if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) salir('Indica --email con un correo válido.');
 if (nombre.length < 3) salir('Indica --nombre con el nombre y apellido.');
 if (!['EDITOR', 'REVISOR', 'ADMIN_PLATAFORMA'].includes(rol)) salir('Indica --rol EDITOR, --rol REVISOR o --rol ADMIN_PLATAFORMA.');
@@ -54,10 +67,14 @@ try {
   const respuesta = await fetch(`${api}/auth/recuperar`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email }) }).catch(() => null);
   console.log(`✔ Cuenta ${rol} creada para ${email}.`);
   if (respuesta?.status === 202) {
-    console.log('  Abre http://localhost:3002/dev/correos, usa el enlace "Recupera tu contraseña" para elegir tu contraseña');
-    console.log('  y luego entra en http://localhost:3002/ingresar: el backoffice te pedirá configurar la verificación en dos pasos.');
+    console.log(
+      remoto
+        ? '  Revisa ese correo (también la carpeta de spam): llega el enlace "Recupera tu contraseña" para elegir tu contraseña.'
+        : '  Abre http://localhost:3002/dev/correos, usa el enlace "Recupera tu contraseña" para elegir tu contraseña',
+    );
+    console.log(`  y luego entra en ${web}/ingresar: el backoffice te pedirá configurar la verificación en dos pasos.`);
   } else {
-    console.log('  La API no respondió: cuando esté en marcha, entra en http://localhost:3002/recuperar con ese correo para elegir tu contraseña.');
+    console.log(`  La API no respondió: cuando esté en marcha, entra en ${web}/recuperar con ese correo para elegir tu contraseña.`);
   }
 } finally {
   await prisma.$disconnect();

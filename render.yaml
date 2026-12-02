@@ -1,0 +1,50 @@
+# LectoAventura en Render, plan gratuito (sin tarjeta). Guía paso a paso: infra/render/LEEME.md
+#
+# Un solo servicio web con las dos partes de la app: la web (Next.js) atiende en el puerto público de Render y le
+# pasa /api a la API (NestJS), que escucha solo dentro del servicio (127.0.0.1:3001). La base de datos es PostgreSQL
+# en Neon (gratis, sin tarjeta) y el correo sale por Brevo en el puerto 2525 (Render gratis bloquea 25, 465 y 587).
+#
+# Los valores con "sync: false" los escribe la dueña en el panel de Render al crear el servicio: nunca van aquí.
+services:
+  - type: web
+    name: lectoaventura
+    runtime: node
+    plan: free
+    # Virginia (EE. UU. este): la región de Render más cercana al Perú; la base de Neon va en la misma zona.
+    region: virginia
+    branch: main
+    buildCommand: bash infra/nube/compilar.sh
+    startCommand: node infra/nube/iniciar.mjs
+    healthCheckPath: /api/v1/salud
+    autoDeployTrigger: commit
+    envVars:
+      - key: NODE_VERSION
+        value: 22.23.3
+      # Conexión directa de Neon (sin "-pooler"), con sslmode=require.
+      - key: DATABASE_URL
+        sync: false
+      # 256 bits al azar que genera Render; nadie necesita verlo.
+      - key: JWT_SECRET
+        generateValue: true
+      # La web le pasa las peticiones a la API dentro del mismo servicio (se fija al compilar la web).
+      - key: API_URL
+        value: http://127.0.0.1:3001
+      # Se confía en la web (127.0.0.1) y en el balanceador de Render (red privada): así la API ve la IP real de cada
+      # persona (límite de intentos, auditoría) y nadie puede inventarla con una cabecera X-Forwarded-For.
+      - key: TRUST_PROXY
+        value: loopback, uniquelocal
+      - key: SMTP_HOST
+        value: smtp-relay.brevo.com
+      - key: SMTP_PORT
+        value: "2525"
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASS
+        sync: false
+      - key: CORREO_REMITENTE
+        sync: false
+      # Página de privacidad (Ley 29733): quién responde por los datos y a qué correo escribir.
+      - key: NEXT_PUBLIC_RESPONSABLE_DATOS
+        sync: false
+      - key: NEXT_PUBLIC_CORREO_PRIVACIDAD
+        sync: false

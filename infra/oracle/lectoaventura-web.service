@@ -1,0 +1,19 @@
+[Unit]
+Description=LectoAventura - Web (Next.js)
+After=network-online.target lectoaventura-api.service
+Wants=network-online.target
+
+[Service]
+User=lectoaventura
+Group=lectoaventura
+WorkingDirectory=/srv/lectoaventura/app/apps/web
+EnvironmentFile=/etc/lectoaventura/web.env
+ExecStart=/usr/bin/node /srv/lectoaventura/app/node_modules/next/dist/bin/next start -p 3002 -H 127.0.0.1
+Restart=always
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+
+[Install]
+WantedBy=multi-user.target
