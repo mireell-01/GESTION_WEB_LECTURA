@@ -13,8 +13,8 @@ services:
     # Virginia (EE. UU. este): la región de Render más cercana al Perú; la base de Neon va en la misma zona.
     region: virginia
     branch: main
-    buildCommand: bash infra/render/compilar.sh
-    startCommand: node infra/render/iniciar.mjs
+    buildCommand: bash infra/nube/compilar.sh
+    startCommand: node infra/nube/iniciar.mjs
     healthCheckPath: /api/v1/salud
     autoDeployTrigger: commit
     envVars:
