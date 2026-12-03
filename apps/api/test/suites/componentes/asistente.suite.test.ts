@@ -3,3 +3,4 @@
 import '../../unit/asistente/aplicacion/asistente-casos-de-uso.spec';
 import '../../unit/asistente/dominio/conjunto-adversarial.spec';
 import '../../unit/asistente/dominio/dominio-asistente.spec';
+import '../../unit/asistente/por-archivo/asistente.ports.spec';

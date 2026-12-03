@@ -17,6 +17,7 @@ import '../unit/administracion/por-archivo/registrar-auditoria.use-case.spec';
 import '../unit/administracion/por-archivo/retencion-auditoria.spec';
 import '../unit/asistente/aplicacion/asistente-casos-de-uso.spec';
 import '../unit/asistente/dominio/dominio-asistente.spec';
+import '../unit/asistente/por-archivo/asistente.ports.spec';
 import '../unit/aventura/aplicacion/aventura-casos-de-uso.spec';
 import '../unit/aventura/dominio/dominio-aventura.spec';
 import '../unit/aventura/por-archivo/aventura.dto.spec';

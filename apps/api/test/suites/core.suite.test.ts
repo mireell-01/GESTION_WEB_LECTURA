@@ -15,6 +15,7 @@ import '../unit/administracion/por-archivo/retencion-auditoria.spec';
 import '../unit/asistente/aplicacion/asistente-casos-de-uso.spec';
 import '../unit/asistente/dominio/conjunto-adversarial.spec';
 import '../unit/asistente/dominio/dominio-asistente.spec';
+import '../unit/asistente/por-archivo/asistente.ports.spec';
 import '../unit/aventura/por-archivo/aventura.repository.spec';
 import '../unit/aventura/por-archivo/backoffice-misiones.controller.spec';
 import '../unit/aventura/por-archivo/catalogo-misiones.spec';
