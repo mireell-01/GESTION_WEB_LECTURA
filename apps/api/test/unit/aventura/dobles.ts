@@ -14,6 +14,7 @@ import type {
   ResolutorMaestria,
   ResultadoDiagnosticoInicial,
 } from '../../../src/modules/shared-kernel/public-api';
+import { ErrorDeNegocio } from '../../../src/modules/shared-kernel/public-api';
 import { uuidV7 } from '../../../src/modules/shared-kernel/infrastructure/uuid';
 import type { AventuraRepository, MundoCatalogo } from '../../../src/modules/aventura/application/ports/aventura.repository';
 import type { IdentidadEstudiantes } from '../../../src/modules/aventura/application/ports/identidad-estudiantes';
@@ -85,8 +86,13 @@ export class AventuraEnMemoria implements AventuraRepository {
     const m = this.misionesGuardadas.get(id);
     return m ? copiarMision(m) : null;
   }
+  /** Por número de mundo y luego por posición, como la consulta de la base. */
   async misionesConLectura(lecturaId: string, rangoEdad: RangoEdad) {
-    return [...this.misionesGuardadas.values()].filter((m) => m.rangoEdad === rangoEdad && m.lecturaIds.includes(lecturaId)).map(copiarMision);
+    const numero = (mundoId: string) => MUNDOS.find((m) => m.id === mundoId)?.numero ?? 0;
+    return [...this.misionesGuardadas.values()]
+      .filter((m) => m.rangoEdad === rangoEdad && m.lecturaIds.includes(lecturaId))
+      .sort((a, b) => numero(a.mundoId) - numero(b.mundoId) || a.orden - b.orden)
+      .map(copiarMision);
   }
   async contarMisiones(rangoEdad: RangoEdad) {
     const conteo = new Map<string, number>();
@@ -94,12 +100,12 @@ export class AventuraEnMemoria implements AventuraRepository {
     return conteo;
   }
   async guardarMision(m: Mision) {
-    this.misionesGuardadas.set(m.id, copiarMision(m));
-    this.verificarOrdenUnico();
+    this.enTransaccion(() => this.misionesGuardadas.set(m.id, copiarMision(m)));
   }
   async reordenar(misiones: Mision[]) {
-    for (const m of misiones) this.misionesGuardadas.set(m.id, copiarMision(m));
-    this.verificarOrdenUnico();
+    this.enTransaccion(() => {
+      for (const m of misiones) this.misionesGuardadas.set(m.id, copiarMision(m));
+    });
   }
   async estadosMision(estudianteId: string, misionIds: string[]) {
     return new Map(misionIds.filter((id) => this.estados.has(`${estudianteId}|${id}`)).map((id) => [id, this.estados.get(`${estudianteId}|${id}`) as EstadoMision]));
@@ -117,10 +123,18 @@ export class AventuraEnMemoria implements AventuraRepository {
     return conteo;
   }
 
-  /** Como la restricción única (mundo, edad, orden) de la base. */
-  private verificarOrdenUnico() {
+  /**
+   * Como la transacción con la restricción única (mundo, edad, orden) de la base: si dos misiones quedan en la misma
+   * posición, no se guarda nada y se avisa como lo hace el adaptador (conflicto).
+   */
+  private enTransaccion(cambios: () => void) {
+    const antes = new Map(this.misionesGuardadas);
+    cambios();
     const claves = [...this.misionesGuardadas.values()].map((m) => `${m.mundoId}|${m.rangoEdad}|${m.orden}`);
-    if (new Set(claves).size !== claves.length) throw new Error('mision_mundo_id_rango_edad_orden_key');
+    if (new Set(claves).size === claves.length) return;
+    this.misionesGuardadas.clear();
+    for (const [id, m] of antes) this.misionesGuardadas.set(id, m);
+    throw new ErrorDeNegocio('Otra persona cambió las misiones de este mundo al mismo tiempo: vuelve a cargar e inténtalo de nuevo', 'CONFLICTO');
   }
 }
 
