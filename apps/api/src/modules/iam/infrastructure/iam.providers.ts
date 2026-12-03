@@ -39,7 +39,7 @@ import { ValidarAccesoUseCase } from '../application/use-cases/validar-acceso.us
 import { VerificarCorreoUseCase } from '../application/use-cases/verificar-correo.use-case';
 import { VincularDispositivoUseCase } from '../application/use-cases/vincular-dispositivo.use-case';
 import { VincularFamiliarUseCase } from '../application/use-cases/vincular-familiar.use-case';
-import { ConsolaCorreoService, SmtpCorreoService } from './correo/correo.services';
+import { BrevoApiCorreoService, ConsolaCorreoService, SmtpCorreoService } from './correo/correo.services';
 import { Argon2HashService } from './crypto/argon2-hash.service';
 import { HmacFirmador } from './crypto/hmac-firmador';
 import { JwtTokenService } from './crypto/jwt-token.service';
@@ -67,6 +67,8 @@ function configuracion() {
     smtpPuerto: Number(process.env['SMTP_PORT'] ?? 587),
     smtpUsuario: process.env['SMTP_USER'],
     smtpContrasena: process.env['SMTP_PASS'],
+    // Correo por la API HTTPS de Brevo, donde el SMTP está bloqueado (Railway gratuito y de prueba).
+    brevoApiKey: process.env['BREVO_API_KEY']?.trim() || undefined,
     remitente: process.env['CORREO_REMITENTE'] ?? 'LectoAventura <no-responder@lectoaventura.pe>',
     // Ingreso con Google: las credenciales OAuth del proyecto de Google Cloud (nunca en el repositorio).
     googleClientId: process.env['GOOGLE_CLIENT_ID']?.trim() || undefined,
@@ -147,13 +149,17 @@ export function crearCasosUsoIam(
   const exportaciones = new PrismaAlmacenExportaciones(prisma);
   const firmador = new HmacFirmador(config.jwtSecret, 'exportaciones');
 
-  const bandejaDesarrollo = config.smtpHost ? null : new ConsolaCorreoService();
-  const correo = config.smtpHost
-    ? new SmtpCorreoService(
-        { host: config.smtpHost, puerto: config.smtpPuerto, usuario: config.smtpUsuario, contrasena: config.smtpContrasena },
-        config.remitente,
-      )
-    : (bandejaDesarrollo as ConsolaCorreoService);
+  // Correo real: la API de Brevo si hay clave; si no, SMTP. Sin ninguno (desarrollo), la bandeja en memoria.
+  const correoReal = config.brevoApiKey
+    ? new BrevoApiCorreoService(config.brevoApiKey, config.remitente)
+    : config.smtpHost
+      ? new SmtpCorreoService(
+          { host: config.smtpHost, puerto: config.smtpPuerto, usuario: config.smtpUsuario, contrasena: config.smtpContrasena },
+          config.remitente,
+        )
+      : null;
+  const bandejaDesarrollo = correoReal ? null : new ConsolaCorreoService();
+  const correo = correoReal ?? (bandejaDesarrollo as ConsolaCorreoService);
 
   const emisor = new EmisorSesiones(sesiones, tokens, generarId, ahora);
   const google = proveedorGoogle(config);

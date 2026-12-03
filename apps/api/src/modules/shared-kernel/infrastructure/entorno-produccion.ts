@@ -28,10 +28,14 @@ export function problemasDeProduccion(env: Entorno): string[] {
     problemas.push('WEB_ORIGIN debe empezar con https:// (sin candado, las cookies de sesión no son seguras).');
   }
 
-  if (falta(env, 'SMTP_HOST')) {
-    problemas.push('Falta SMTP_HOST: sin correo, las docentes y familias no reciben la verificación ni la recuperación de contraseña.');
+  // El correo sale por SMTP o, donde el SMTP está bloqueado (Railway gratuito y de prueba), por la API de Brevo.
+  const porApi = !falta(env, 'BREVO_API_KEY');
+  if (!porApi && falta(env, 'SMTP_HOST')) {
+    problemas.push(
+      'Falta SMTP_HOST (o BREVO_API_KEY donde el SMTP está bloqueado): sin correo, las docentes y familias no reciben la verificación ni la recuperación de contraseña.',
+    );
   } else {
-    if (falta(env, 'SMTP_USER') || falta(env, 'SMTP_PASS')) problemas.push('Faltan SMTP_USER o SMTP_PASS (el usuario y la clave del servicio de correo).');
+    if (!porApi && (falta(env, 'SMTP_USER') || falta(env, 'SMTP_PASS'))) problemas.push('Faltan SMTP_USER o SMTP_PASS (el usuario y la clave del servicio de correo).');
     if (falta(env, 'CORREO_REMITENTE')) problemas.push('Falta CORREO_REMITENTE (por ejemplo: LectoAventura <hola@tu-dominio.pe>), de un dominio verificado en el servicio de correo.');
   }
 

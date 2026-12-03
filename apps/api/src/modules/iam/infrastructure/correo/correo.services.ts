@@ -43,6 +43,45 @@ export class SmtpCorreoService implements CorreoService {
   }
 }
 
+/** "LectoAventura <hola@ejemplo.pe>" → nombre y correo del remitente; "hola@ejemplo.pe" → solo el correo. */
+export function partesRemitente(remitente: string): { name?: string; email: string } {
+  const m = /^\s*"?([^"<]*?)"?\s*<([^<>\s]+@[^<>\s]+)>\s*$/.exec(remitente);
+  if (!m) return { email: remitente.trim() };
+  const [, nombre = '', email = ''] = m;
+  return nombre ? { name: nombre, email } : { email };
+}
+
+/**
+ * Adaptador: la API HTTPS de Brevo (se activa con BREVO_API_KEY). Para plataformas que bloquean el correo por SMTP,
+ * como Railway en sus planes gratuito y de prueba. Envía el mismo mensaje que por SMTP, con la baja con un clic.
+ */
+export class BrevoApiCorreoService implements CorreoService {
+  static readonly URL = 'https://api.brevo.com/v3/smtp/email';
+
+  constructor(
+    private readonly clave: string,
+    private readonly remitente: string,
+    private readonly http: typeof fetch = fetch,
+  ) {}
+
+  async enviar(mensaje: Mensaje): Promise<void> {
+    const respuesta = await this.http(BrevoApiCorreoService.URL, {
+      method: 'POST',
+      headers: { 'api-key': this.clave, 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({
+        sender: partesRemitente(this.remitente),
+        to: [{ email: mensaje.para }],
+        subject: mensaje.asunto,
+        textContent: textoPlano(mensaje),
+        headers: mensaje.bajaUrl ? { 'List-Unsubscribe': `<${mensaje.bajaUrl}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' } : undefined,
+      }),
+      signal: AbortSignal.timeout(15_000),
+    });
+    // RNF-031: el error no lleva la clave ni el destinatario.
+    if (!respuesta.ok) throw new Error(`Brevo no aceptó el correo (HTTP ${respuesta.status})`);
+  }
+}
+
 export interface CorreoDesarrollo extends Mensaje {
   enviadoEn: string;
 }

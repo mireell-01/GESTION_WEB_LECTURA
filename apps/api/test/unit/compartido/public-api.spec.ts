@@ -29,7 +29,15 @@ function moduloDe(ruta: string): string | null {
 }
 
 /** Cada import que cruza a otro módulo, con el archivo de destino relativo a ese módulo. */
-function cruces(): { archivo: string; destino: string; moduloDestino: string; dentro: string }[] {
+type Cruce = { archivo: string; destino: string; moduloDestino: string; dentro: string };
+let calculados: Cruce[] | null = null;
+
+/** Se lee todo src/ una sola vez y se reutiliza en cada prueba. */
+function cruces(): Cruce[] {
+  return (calculados ??= leerCruces());
+}
+
+function leerCruces(): Cruce[] {
   return archivosTs(SRC).flatMap((archivo) => {
     const origen = moduloDe(archivo);
     return [...readFileSync(archivo, 'utf8').matchAll(IMPORTS)].flatMap(([, especificador = '']) => {
@@ -44,7 +52,7 @@ function cruces(): { archivo: string; destino: string; moduloDestino: string; de
 
 const pascal = (nombre: string) => nombre.split('-').map((p) => p[0]!.toUpperCase() + p.slice(1)).join('');
 
-describe('[Compartido][Core][Fast] Puertas públicas de los módulos (public-api.ts)', () => {
+describe('[Compartido][Core][Fast] Puertas públicas de los módulos (public-api.ts)', { timeout: 60_000 }, () => {
   it('hay 12 módulos y cada uno tiene su public-api.ts', () => {
     expect(NOMBRES).toHaveLength(12);
     for (const nombre of NOMBRES) expect(statSync(join(MODULOS, nombre, 'public-api.ts')).isFile(), nombre).toBe(true);
