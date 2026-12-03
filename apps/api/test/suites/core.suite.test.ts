@@ -4,6 +4,14 @@
 //   npm run test:core:fast   (Core y Fast: la puerta rápida de CI)
 // La guardia etiquetas.spec.ts falla si esta lista queda desactualizada o si una regla crítica deja de ser Core.
 import '../unit/administracion/administracion.spec';
+import '../unit/administracion/por-archivo/acciones-auditadas.spec';
+import '../unit/administracion/por-archivo/auditoria-accesos.interceptor.spec';
+import '../unit/administracion/por-archivo/auditoria-suscripciones.spec';
+import '../unit/administracion/por-archivo/auditoria.repository.spec';
+import '../unit/administracion/por-archivo/consulta-auditoria.spec';
+import '../unit/administracion/por-archivo/plataforma.use-cases.spec';
+import '../unit/administracion/por-archivo/registrar-auditoria.use-case.spec';
+import '../unit/administracion/por-archivo/retencion-auditoria.spec';
 import '../unit/asistente/aplicacion/asistente-casos-de-uso.spec';
 import '../unit/asistente/dominio/conjunto-adversarial.spec';
 import '../unit/asistente/dominio/dominio-asistente.spec';
