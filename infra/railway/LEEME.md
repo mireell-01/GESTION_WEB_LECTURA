@@ -62,7 +62,7 @@ Haz clic en el servicio de la app (el que se llama como el repositorio):
    JWT_SECRET=<el secreto del punto 6>
    BREVO_API_KEY=<la clave API de Brevo>
    CORREO_REMITENTE=LectoAventura <el-correo-que-verificaste-en-Brevo>
-   TRUST_PROXY=loopback, uniquelocal
+   TRUST_PROXY=2
    NEXT_PUBLIC_RESPONSABLE_DATOS=<tu nombre o el de la institución>
    NEXT_PUBLIC_CORREO_PRIVACIDAD=<un correo para consultas de privacidad>
    ```
@@ -105,8 +105,10 @@ Los dos comandos se niegan a trabajar con la base de producción sin `--remoto`,
    recarga la página).
 2. Entra con tu correo y la contraseña que elegiste; el backoffice te pide configurar la verificación en dos pasos
    (Google Authenticator o Microsoft Authenticator).
-3. **Control de seguridad:** en **Auditoría**, tu último ingreso debe mostrar tu IP pública, no una que empiece con
-   `10.`, `100.`, `172.` o `127.`. Si ves una de esas, avisa antes de abrirla a otras personas.
+3. **Control de seguridad:** en **Auditoría**, tu último ingreso debe mostrar **tu** IP pública: compárala con la de
+   https://www.cual-es-mi-ip.net. Si es otra, LectoAventura está viendo la del balanceador de Railway (con
+   `TRUST_PROXY="loopback, uniquelocal"` pasó eso: veía una 152…). `TRUST_PROXY=2` cuenta los dos intermediarios
+   de confianza (el balanceador de Railway y la web) y toma la IP que agregó el balanceador, que nadie puede inventar.
 
 ## Mantenimiento
 
