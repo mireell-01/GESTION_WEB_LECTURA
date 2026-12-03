@@ -7,6 +7,7 @@ import '../unit/administracion/administracion.spec';
 import '../unit/asistente/aplicacion/asistente-casos-de-uso.spec';
 import '../unit/asistente/dominio/conjunto-adversarial.spec';
 import '../unit/asistente/dominio/dominio-asistente.spec';
+import '../unit/compartido/configurar-app.spec';
 import '../unit/compartido/correo-produccion.spec';
 import '../unit/compartido/despliegue.spec';
 import '../unit/contenido/aplicacion/contenido-casos-de-uso.spec';
