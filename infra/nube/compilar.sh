@@ -5,9 +5,15 @@
 # Si algo falla, la plataforma no publica la versión nueva y deja funcionando la anterior.
 set -euo pipefail
 
-echo "==> Dependencias"
-# Con las dependencias de desarrollo: las herramientas de compilación (Nest, TypeScript) lo son.
-npm ci --include=dev --no-audit --no-fund
+if [[ -z "${RAILWAY_PROJECT_ID:-}" ]]; then
+  echo "==> Dependencias"
+  # Con las dependencias de desarrollo: las herramientas de compilación (Nest, TypeScript) lo son.
+  npm ci --include=dev --no-audit --no-fund
+else
+  # Railway (Railpack) ya las instaló antes de este paso, con su caché montada en node_modules/.cache:
+  # volver a instalar intentaría borrar esa caché y falla (EBUSY).
+  echo "==> Dependencias: ya instaladas por Railway"
+fi
 
 echo "==> Cliente de la base de datos"
 npm run prisma:generate --workspace @lectoaventura/api

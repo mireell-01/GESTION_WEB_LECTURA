@@ -42,6 +42,10 @@ Haz clic en el servicio de la app (el que se llama como el repositorio):
 1. **Settings → Build → Custom Build Command:** `bash infra/nube/compilar.sh`
 2. **Settings → Deploy → Custom Start Command:** `node infra/nube/iniciar.mjs`
 3. **Settings → Deploy → Healthcheck Path:** `/api/v1/salud`
+
+   Revisa que cada uno quede **exactamente** así: al escribir un comando con `.sh`, Railway a veces le agrega
+   por su cuenta `chmod +x … && sh …`, o repite el texto. Si pasa, bórralo todo (Ctrl + A, Suprimir) y escríbelo de
+   nuevo. Railway instala solo las dependencias con la versión de Node del archivo `.nvmrc` (22).
 4. **Settings → Networking → Generate Domain** (acepta el puerto que sugiere). Te da una dirección como
    `https://lectoaventura-production.up.railway.app`.
 5. **Settings → Deploy → Serverless → Enable Serverless**: se duerme cuando nadie la usa y así el saldo alcanza.
