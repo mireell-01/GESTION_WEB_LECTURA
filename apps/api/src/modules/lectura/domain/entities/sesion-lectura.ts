@@ -142,14 +142,16 @@ export class SesionLectura {
   private constructor(private props: PropsSesion) {}
 
   static iniciar(p: { id: string; estudianteId: string; lecturaId: string; versionLecturaId: string; asignacionId: string | null; esRepeticion: boolean; ahora: Date }): SesionLectura {
+    // `ahora` solo fija las fechas: no es parte del estado guardado.
+    const { ahora, ...datos } = p;
     return new SesionLectura({
-      ...p,
+      ...datos,
       estado: 'INICIADA',
       prediccion: null,
       reflexion: null,
       itemActualId: null,
-      iniciadaEn: p.ahora,
-      ultimaActividadEn: p.ahora,
+      iniciadaEn: ahora,
+      ultimaActividadEn: ahora,
       finalizadaEn: null,
       respuestas: [],
       decisiones: [],

@@ -4,7 +4,7 @@
  * modalidades (antes, durante con anclajes, después, defensa e historia ramificada) e IAM, Escuela y
  * Contenido simulados.
  */
-import type { RangoEdad } from '../../../src/modules/shared-kernel/public-api';
+import { ErrorDeNegocio, type RangoEdad } from '../../../src/modules/shared-kernel/public-api';
 import type { ContenidoLecturas, EscuelaLectura, IdentidadEstudiantes, SesionRepository } from '../../../src/modules/lectura/application/ports/lectura.ports';
 import { AsistenciaLecturaUseCase } from '../../../src/modules/lectura/application/use-cases/asistencia.use-case';
 import { HistorialUseCase } from '../../../src/modules/lectura/application/use-cases/historial.use-case';
@@ -43,6 +43,11 @@ export class SesionesEnMemoria implements SesionRepository {
   }
   async guardar(s: SesionLectura) {
     if (!this.filas.has(s.id)) throw new Error('No existe');
+    // Como la clave única de la base: la clave de un envío no puede repetirse en otra respuesta (y no se guarda nada).
+    for (const r of s.cambios().respuestas) {
+      const repetida = [...this.filas.values()].some((x) => x.respuestas.some((o) => o.idempotencyKey === r.idempotencyKey && (x.id !== s.id || o.itemId !== r.itemId)));
+      if (repetida) throw new ErrorDeNegocio('No pudimos guardar tu respuesta: vuelve a enviarla', 'CONFLICTO');
+    }
     this.guardados += 1;
     s.confirmarCambios();
     this.filas.set(s.id, copiar(s));
