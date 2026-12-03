@@ -1,50 +1,9 @@
 import { HttpException, HttpStatus, type ArgumentsHost } from '@nestjs/common';
-import { PDFDocument } from 'pdf-lib';
 import { describe, expect, it } from 'vitest';
 
-import { HmacFirmador } from '../../../../src/modules/iam/infrastructure/crypto/hmac-firmador';
-import { PdfLibGenerador } from '../../../../src/modules/iam/infrastructure/export/pdf-lib-generador';
 import { ErrorDeNegocio, FiltroErrores, redactar } from '../../../../src/modules/shared-kernel/public-api';
 
-const SECRETO = 'secreto-de-pruebas-unitarias-con-mas-de-32-caracteres';
-
-describe('[IAM][Core][Fast] HmacFirmador (RF-012, enlaces firmados)', () => {
-  const firmador = new HmacFirmador(SECRETO, 'exportaciones');
-
-  it('verifica su propia firma y rechaza cualquier cambio en el texto o la firma', () => {
-    const firma = firmador.firmar('exp-1.pdf.1760000000000');
-    expect(firmador.verificar('exp-1.pdf.1760000000000', firma)).toBe(true);
-    expect(firmador.verificar('exp-1.json.1760000000000', firma)).toBe(false);
-    expect(firmador.verificar('exp-1.pdf.1760000000000', `${firma}x`)).toBe(false);
-    expect(firmador.verificar('exp-1.pdf.1760000000000', '')).toBe(false);
-  });
-
-  it('la clave depende del propósito: una firma de exportación no sirve para otro uso', () => {
-    const otro = new HmacFirmador(SECRETO, 'otro-proposito');
-    expect(otro.verificar('exp-1.pdf.1', firmador.firmar('exp-1.pdf.1'))).toBe(false);
-  });
-});
-
-describe('[IAM][Menor][Slow] PdfLibGenerador (RF-012)', () => {
-  it('genera un PDF A4 válido, con título, idioma y páginas numeradas aunque haya mucho contenido', async () => {
-    const pdf = await new PdfLibGenerador().generar({
-      generadoEn: '2026-10-16T15:00:00.000Z',
-      aviso: 'Datos del estudiante en LectoAventura (Ley N.º 29733).',
-      perfil: { alias: 'Lucía Ñandú', rangoEdad: 'R2', activo: true },
-      consentimiento: { tipo: 'PARENTAL', otorgante: 'Ana Ríos', medio: 'DIGITAL' },
-      aulas: Array.from({ length: 60 }, (_, i) => ({ aula: `Aula ${i + 1} con un nombre bastante largo para forzar el ajuste de línea`, grado: '3' })),
-      emoji: '🦊 no está en WinAnsi',
-    });
-
-    expect(pdf.subarray(0, 5).toString()).toBe('%PDF-');
-    const doc = await PDFDocument.load(pdf);
-    expect(doc.getTitle()).toBe('Datos del estudiante — LectoAventura');
-    expect(doc.getPageCount()).toBeGreaterThan(1);
-    const [ancho, alto] = [doc.getPage(0).getWidth(), doc.getPage(0).getHeight()];
-    expect([Math.round(ancho), Math.round(alto)]).toEqual([595, 842]);
-  });
-});
-
+/** Logs sin secretos (RNF-031) y errores HTTP en formato Problem Details (RFC 9457), vistos desde IAM. */
 describe('[IAM][Core][Fast] redactar — logs sin secretos (RNF-031)', () => {
   it.each([
     ['{"email":"ana@x.pe","contrasena":"Lectura-Segura-2026"}', 'Lectura-Segura-2026'],
