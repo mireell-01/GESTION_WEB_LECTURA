@@ -1,6 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import { EnvioResumen, MensajeRepository } from '../../../../src/modules/escuela/application/ports/mensaje.repository';
 import { MAX_ENVIOS_POR_DIA, MensajesDocenteUseCase } from '../../../../src/modules/escuela/application/use-cases/mensajes-docente.use-case';
 import { textoDeMensaje } from '../../../../src/modules/escuela/domain/entities/mensaje-docente';
 import { AulaArchivadaError, DatoMensajeInvalidoError, DemasiadosMensajesError } from '../../../../src/modules/escuela/domain/errors/errores-escuela';
