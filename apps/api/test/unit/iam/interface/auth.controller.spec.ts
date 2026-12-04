@@ -24,7 +24,11 @@ const ruta = (clase: object, metodo: string) => {
     limites: Reflect.getMetadata(LIMITE_TASA, fn) as ReglaLimiteTasa[] | undefined,
   };
 };
-const res = () => ({ cookie: vi.fn(), clearCookie: vi.fn(), setHeader: vi.fn() });
+const res = () => {
+  const r = { cookie: vi.fn(), clearCookie: vi.fn(), setHeader: vi.fn(), status: vi.fn(), json: vi.fn(), end: vi.fn() };
+  r.status.mockReturnValue(r);
+  return r;
+};
 const SESION = { accessToken: 'a', refreshToken: 'r-nuevo', expiraEnMin: 30, rol: 'DOCENTE', rutaInicial: '/docente', requiereConfigurarMfa: false };
 
 function preparar() {
@@ -49,7 +53,7 @@ describe('[IAM][Core][Fast] AuthController: rutas, acceso y límites', () => {
     );
     expect(tabla).toEqual({
       registrar: 'POST registro -', verificarCorreo: 'POST verificar-correo 200', reenviarVerificacion: 'POST verificar-correo/reenviar 202',
-      login: 'POST login 200', refresh: 'POST refresh 200', recuperar: 'POST recuperar 202', restablecer: 'POST restablecer 200',
+      login: 'POST login 200', refresh: 'POST refresh -', recuperar: 'POST recuperar 202', restablecer: 'POST restablecer 200',
       configurarMfa: 'POST mfa/configurar 200', verificarMfa: 'POST mfa/verificar 200', logout: 'POST logout 200', yo: 'GET yo -',
     });
   });
@@ -102,17 +106,36 @@ describe('[IAM][Core][Fast] AuthController: delegación y cookie del refresh tok
     expect(cuerpo).not.toHaveProperty('refreshToken');
   });
 
-  it('renueva con la cookie; si falla, la borra y deja pasar el error', async () => {
+  it('renueva con la cookie (200 con la sesión, sin el refresh en el cuerpo); si falla, la borra y deja pasar el error', async () => {
     const { iam, ctrl } = preparar();
     const pedido = { headers: { cookie: 'la_refresh=r-viejo' } } as unknown as Request;
-    await ctrl.refresh(pedido, res() as unknown as Response);
+    const ok = res();
+    await ctrl.refresh(pedido, ok as unknown as Response);
     expect(iam.renovarSesion.ejecutar).toHaveBeenCalledWith('r-viejo');
+    expect(ok.status).toHaveBeenCalledWith(200);
+    expect(ok.cookie).toHaveBeenCalledWith('la_refresh', 'r-nuevo', expect.objectContaining({ httpOnly: true }));
+    const { refreshToken: _sinRefresh, ...cuerpo } = SESION;
+    expect(ok.json).toHaveBeenCalledWith(cuerpo);
 
     iam.renovarSesion.ejecutar.mockRejectedValueOnce(new Error('reutilizado'));
     const r = res();
     await expect(ctrl.refresh(pedido, r as unknown as Response)).rejects.toThrow('reutilizado');
     expect(r.clearCookie).toHaveBeenCalledWith('la_refresh', expect.objectContaining({ path: '/api/v1/auth' }));
     expect(r.cookie).not.toHaveBeenCalled();
+  });
+
+  it('sin cookie no hay sesión que renovar: 204 sin contenido, sin llamar al caso de uso ni tocar cookies', async () => {
+    const { iam, ctrl } = preparar();
+    for (const pedido of [{ headers: {} }, { headers: { cookie: 'otra=1' } }]) {
+      const r = res();
+      await ctrl.refresh(pedido as unknown as Request, r as unknown as Response);
+      expect(r.status).toHaveBeenCalledWith(204);
+      expect(r.end).toHaveBeenCalled();
+      expect(r.json).not.toHaveBeenCalled();
+      expect(r.cookie).not.toHaveBeenCalled();
+      expect(r.clearCookie).not.toHaveBeenCalled();
+    }
+    expect(iam.renovarSesion.ejecutar).not.toHaveBeenCalled();
   });
 
   it('MFA usa la cuenta y la sesión del token, no datos del cliente', async () => {

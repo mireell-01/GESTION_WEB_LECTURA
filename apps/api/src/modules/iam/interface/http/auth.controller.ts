@@ -60,13 +60,22 @@ export class AuthController {
     return responderSesion(res, await this.iam.autenticarAdulto.ejecutar(dto));
   }
 
-  /** RF-003, ADR-005: renueva con la cookie httpOnly y la rota; reutilizar una anterior revoca la sesión. */
+  /**
+   * RF-003, ADR-005: renueva con la cookie httpOnly y la rota; reutilizar una anterior revoca la sesión.
+   * Sin cookie no hay sesión que renovar: responde 204 sin contenido (no es un error), así la web
+   * puede preguntar al abrirse sin dejar errores en la consola de quien solo visita la portada.
+   * Una cookie vencida, revocada o reutilizada sigue respondiendo 401.
+   */
   @Publico()
   @Post('refresh')
-  @HttpCode(200)
-  async refresh(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
+  async refresh(@Req() req: Request, @Res() res: Response) {
+    const refresh = leerCookie(req, COOKIE_REFRESH);
+    if (!refresh) {
+      res.status(204).end();
+      return;
+    }
     try {
-      return responderSesion(res, await this.iam.renovarSesion.ejecutar(leerCookie(req, COOKIE_REFRESH)));
+      res.status(200).json(responderSesion(res, await this.iam.renovarSesion.ejecutar(refresh)));
     } catch (error) {
       borrarCookieRefresh(res);
       throw error;

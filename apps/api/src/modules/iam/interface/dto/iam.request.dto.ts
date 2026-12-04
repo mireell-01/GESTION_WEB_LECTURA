@@ -14,9 +14,9 @@ import {
 /** DTO HTTP con validación (class-validator). La validación de negocio vive en el dominio. */
 
 export class RegistrarCuentaRequestDto {
-  @IsString()
-  @MinLength(2)
-  @MaxLength(120)
+  @IsString({ message: 'Escribe tu nombre y apellido' })
+  @MinLength(2, { message: 'Escribe tu nombre y apellido' })
+  @MaxLength(120, { message: 'El nombre puede tener hasta 120 caracteres' })
   nombre!: string;
 
   @IsEmail({}, { message: 'Escribe un correo electrónico válido' })
