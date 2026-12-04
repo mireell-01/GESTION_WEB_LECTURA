@@ -73,12 +73,15 @@ describe('[Compartido][Core][Fast] Puertas públicas de los módulos (public-api
     expect(desdeApp).toEqual(NOMBRES);
   });
 
-  it('cada public-api exporta el módulo NestJS de su carpeta', async () => {
+  // Se lee el código en vez de importarlo: importar los 12 módulos compila toda la API (12 s a solas) y, en la
+  // corrida completa con cobertura, superó los 60 s (FIRST: Fast y Repeatable). Que cada módulo arranque de verdad
+  // lo comprueba el Nivel 2, que levanta AppModule completo (test/integration/setup/app.ts).
+  it('cada public-api exporta el módulo NestJS de su carpeta', () => {
     for (const nombre of NOMBRES) {
-      const api = (await import(join(MODULOS, nombre, 'public-api'))) as Record<string, unknown>;
-      const modulo = api[`${pascal(nombre)}Module`];
-      expect(typeof modulo, nombre).toBe('function');
-      expect(Reflect.getMetadataKeys(modulo as object).length, nombre).toBeGreaterThan(0);
+      const api = readFileSync(join(MODULOS, nombre, 'public-api.ts'), 'utf8');
+      expect(api, nombre).toMatch(new RegExp(`^export \\* from '\\./${nombre}\\.module';$`, 'm'));
+      const modulo = readFileSync(join(MODULOS, nombre, `${nombre}.module.ts`), 'utf8');
+      expect(modulo, nombre).toMatch(new RegExp(`@Module\\(\\{[\\s\\S]*?\\}\\)\\s*export class ${pascal(nombre)}Module\\b`));
     }
-  }, 60_000);
+  });
 });
