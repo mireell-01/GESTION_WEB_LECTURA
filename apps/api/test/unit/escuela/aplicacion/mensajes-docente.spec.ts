@@ -1,53 +1,11 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import { EnvioResumen, MensajeRepository } from '../../../../src/modules/escuela/application/ports/mensaje.repository';
 import { MAX_ENVIOS_POR_DIA, MensajesDocenteUseCase } from '../../../../src/modules/escuela/application/use-cases/mensajes-docente.use-case';
-import { MensajeDocente, textoDeMensaje } from '../../../../src/modules/escuela/domain/entities/mensaje-docente';
+import { textoDeMensaje } from '../../../../src/modules/escuela/domain/entities/mensaje-docente';
 import { AulaArchivadaError, DatoMensajeInvalidoError, DemasiadosMensajesError } from '../../../../src/modules/escuela/domain/errors/errores-escuela';
 import { EVENTOS_ESCUELA } from '../../../../src/modules/escuela/domain/events/eventos-escuela';
 import { NoEncontradoError } from '../../../../src/modules/shared-kernel/public-api';
-import { aulaDe, crearEntornoEscuela, EntornoEscuela, estudianteEn } from '../dobles';
-
-/** Los mensajitos en memoria, con la misma agrupación por envío que la base. */
-class MensajesEnMemoria implements MensajeRepository {
-  readonly filas: MensajeDocente[] = [];
-  async guardar(mensajes: MensajeDocente[]) {
-    this.filas.push(...mensajes);
-  }
-  async contarEnvios(aulaId: string, desde: Date, hasta: Date) {
-    return new Set(this.filas.filter((m) => m.datos.aulaId === aulaId && m.datos.creadoEn >= desde && m.datos.creadoEn < hasta).map((m) => m.datos.envioId)).size;
-  }
-  async envios(aulaId: string, limite: number) {
-    const porEnvio = new Map<string, EnvioResumen>();
-    for (const m of [...this.filas].reverse().filter((f) => f.datos.aulaId === aulaId)) {
-      const d = m.datos;
-      const envio = porEnvio.get(d.envioId);
-      if (envio) {
-        envio.estudianteIds.push(d.estudianteId);
-        if (d.leidoEn) envio.leidos += 1;
-      } else if (porEnvio.size < limite) {
-        porEnvio.set(d.envioId, { envioId: d.envioId, sticker: d.sticker, texto: d.texto, creadoEn: d.creadoEn, paraTodaElAula: d.paraTodaElAula, estudianteIds: [d.estudianteId], leidos: d.leidoEn ? 1 : 0 });
-      }
-    }
-    return [...porEnvio.values()];
-  }
-  async noLeidos(estudianteId: string, aulaIds: string[], limite: number) {
-    return [...this.filas].reverse().filter((m) => m.datos.estudianteId === estudianteId && aulaIds.includes(m.datos.aulaId) && !m.datos.leidoEn).slice(0, limite);
-  }
-  async marcarLeido(id: string, estudianteId: string, ahora: Date) {
-    const i = this.filas.findIndex((m) => m.id === id && m.datos.estudianteId === estudianteId);
-    const m = this.filas[i];
-    if (!m) return false;
-    if (!m.datos.leidoEn) this.filas[i] = MensajeDocente.desdePersistencia({ ...m.datos, leidoEn: ahora });
-    return true;
-  }
-  async deEstudiante(estudianteId: string) {
-    return this.filas.filter((m) => m.datos.estudianteId === estudianteId);
-  }
-  async eliminarDeEstudiante(estudianteId: string) {
-    for (let i = this.filas.length - 1; i >= 0; i--) if (this.filas[i]?.datos.estudianteId === estudianteId) this.filas.splice(i, 1);
-  }
-}
+import { aulaDe, crearEntornoEscuela, EntornoEscuela, estudianteEn, MensajesEnMemoria } from '../dobles';
 
 /** Nivel 1 — Mensajitos de ánimo de la docente para sus estudiantes. */
 const DOCENTE = 'doc-1';

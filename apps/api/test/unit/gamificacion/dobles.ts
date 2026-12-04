@@ -24,6 +24,7 @@ import type {
   ResumenCuenta,
 } from '../../../src/modules/gamificacion/application/ports/gamificacion.ports';
 import type { AulaDelEstudiante } from '../../../src/modules/gamificacion/application/ports/gamificacion.ports';
+import type { ParametrosRepository, VersionParametros } from '../../../src/modules/gamificacion/application/ports/parametros.repository';
 import { AparienciaUseCase } from '../../../src/modules/gamificacion/application/use-cases/apariencia.use-case';
 import { CopaLectoraUseCase } from '../../../src/modules/gamificacion/application/use-cases/copa-lectora.use-case';
 import { LogrosUseCase } from '../../../src/modules/gamificacion/application/use-cases/logros.use-case';
@@ -136,7 +137,14 @@ export class GamificacionEnMemoria implements GamificacionRepository {
     return this.retos.get(`${estudianteId}:${fecha}`) ?? null;
   }
 
+  /** Como la base: los retos propuestos de días anteriores quedan vencidos; si ya hay uno ese día, gana el primero. */
   async proponerReto(reto: RetoDiario) {
+    for (const [clave, r] of this.retos) {
+      const d = r.datos;
+      if (d.estudianteId === reto.datos.estudianteId && d.estado === 'PROPUESTO' && d.fecha < reto.datos.fecha) {
+        this.retos.set(clave, RetoDiario.desdePersistencia({ ...d, estado: 'VENCIDO' }));
+      }
+    }
     const llave = `${reto.datos.estudianteId}:${reto.datos.fecha}`;
     if (!this.retos.has(llave)) this.retos.set(llave, reto);
     return this.retos.get(llave) as RetoDiario;
@@ -242,6 +250,19 @@ export class AulasFalsas implements AulaDelEstudiante {
   readonly aulas: { nombre: string; estudianteIds: string[] }[] = [];
   async aulaDe(estudianteId: string) {
     return this.aulas.find((a) => a.estudianteIds.includes(estudianteId)) ?? null;
+  }
+}
+
+/** Las versiones de `parametro_gamificacion`: la 1 la siembra la migración; cada publicación agrega la siguiente. */
+export class VersionesParametrosEnMemoria implements ParametrosRepository {
+  readonly filas: VersionParametros[] = [{ version: 1, vigenteDesde: new Date('2026-10-01T00:00:00Z'), creadoPor: null, creadoEn: new Date('2026-10-01T00:00:00Z'), parametros: {} }];
+  async versiones() {
+    return [...this.filas].sort((a, b) => b.version - a.version);
+  }
+  async publicar(p: { parametros: Record<string, unknown>; creadoPor: string; ahora: Date }) {
+    const version = Math.max(...this.filas.map((v) => v.version)) + 1;
+    this.filas.push({ version, vigenteDesde: p.ahora, creadoPor: p.creadoPor, creadoEn: p.ahora, parametros: p.parametros });
+    return version;
   }
 }
 

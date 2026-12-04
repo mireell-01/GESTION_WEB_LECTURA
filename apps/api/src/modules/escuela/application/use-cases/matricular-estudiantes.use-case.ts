@@ -73,7 +73,8 @@ export class MatricularEstudiantesUseCase {
       const [alias = '', anio = '', mes = '', avatar = ''] = texto.split(/[;,]/).map((c) => c.trim());
       const anioNum = Number(anio);
       const mesNum = Number(mes);
-      if (!alias || !Number.isInteger(anioNum) || !Number.isInteger(mesNum)) {
+      // Una casilla vacía se lee como 0 con Number(''): se exige que año y mes estén escritos.
+      if (!alias || !anio || !mes || !Number.isInteger(anioNum) || !Number.isInteger(mesNum)) {
         rechazadas.push({ fila, contenido: texto, motivo: 'Formato esperado: alias, año, mes, avatar (opcional)' });
         continue;
       }

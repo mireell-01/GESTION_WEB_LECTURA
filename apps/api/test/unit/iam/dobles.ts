@@ -43,7 +43,15 @@ export class CuentasEnMemoria implements CuentaRepository {
   async buscarPorEmail(email: string) { return [...this.filas.values()].find((c) => c.email.value === email) ?? null; }
   async buscarPorGoogleSub(sub: string) { return [...this.filas.values()].find((c) => c.googleSub === sub) ?? null; }
   async existeEmail(email: string) { return !!(await this.buscarPorEmail(email)); }
-  async listar() { return [...this.filas.values()]; }
+  /** Igual que la base: filtra por rol y por texto (nombre o correo, sin mayúsculas), de la más nueva a la más antigua. */
+  async listar(filtro: { rol?: string; texto?: string } = {}) {
+    const texto = filtro.texto?.toLowerCase();
+    return [...this.filas.values()]
+      .filter((c) => !filtro.rol || c.rol.value === filtro.rol)
+      .filter((c) => !texto || c.propsSnapshot.nombre.toLowerCase().includes(texto) || c.email.value.toLowerCase().includes(texto))
+      .sort((a, b) => b.propsSnapshot.creadoEn.getTime() - a.propsSnapshot.creadoEn.getTime())
+      .slice(0, 200);
+  }
 }
 
 export class PerfilesEnMemoria implements PerfilEstudianteRepository {
@@ -52,19 +60,27 @@ export class PerfilesEnMemoria implements PerfilEstudianteRepository {
   async buscarPorId(id: string) { return this.filas.get(id) ?? null; }
   async buscarPorIds(ids: string[]) { return ids.map((id) => this.filas.get(id)).filter((p): p is PerfilEstudiante => !!p); }
   async listarPorResponsable(cuentaId: string) {
-    return [...this.filas.values()].filter((p) => p.cuentaResponsableId === cuentaId && !p.propsSnapshot.eliminadoEn);
+    return [...this.filas.values()]
+      .filter((p) => p.cuentaResponsableId === cuentaId && !p.propsSnapshot.eliminadoEn)
+      .sort((a, b) => a.propsSnapshot.creadoEn.getTime() - b.propsSnapshot.creadoEn.getTime());
   }
 }
 
 /** Vínculos de familiares adicionales (RF-019). */
 export class VinculosEnMemoria implements VinculoRepository {
   readonly filas: VinculoFamiliar[] = [];
+  /** Igual que la base: un solo vínculo por (perfil, cuenta); volver a agregarlo lo actualiza. */
   async agregar(v: VinculoFamiliar & { id: string }) {
     const { id: _id, ...vinculo } = v;
-    this.filas.push(vinculo);
+    const i = this.filas.findIndex((f) => f.perfilId === v.perfilId && f.cuentaId === v.cuentaId);
+    if (i >= 0) this.filas[i] = vinculo;
+    else this.filas.push(vinculo);
   }
-  async vigentesDePerfil(perfilId: string) { return this.filas.filter((v) => v.perfilId === perfilId); }
-  async perfilesVinculadosA(cuentaId: string) { return this.filas.filter((v) => v.cuentaId === cuentaId).map((v) => v.perfilId); }
+  private enOrden(filtro: (v: VinculoFamiliar) => boolean) {
+    return this.filas.filter(filtro).sort((a, b) => a.vinculadoEn.getTime() - b.vinculadoEn.getTime());
+  }
+  async vigentesDePerfil(perfilId: string) { return this.enOrden((v) => v.perfilId === perfilId); }
+  async perfilesVinculadosA(cuentaId: string) { return this.enOrden((v) => v.cuentaId === cuentaId).map((v) => v.perfilId); }
   async contarVigentesPorPerfiles(ids: string[]) {
     return Object.fromEntries(ids.map((id) => [id, this.filas.filter((v) => v.perfilId === id).length]).filter(([, n]) => n));
   }
@@ -73,11 +89,16 @@ export class VinculosEnMemoria implements VinculoRepository {
 export class ConsentimientosEnMemoria implements ConsentimientoRepository {
   readonly filas = new Map<string, Consentimiento>();
   async guardar(c: Consentimiento) { this.filas.set(c.id, c); }
+  /** Igual que la base: el vigente más reciente. */
+  private masReciente(filtro: (c: Consentimiento) => boolean) {
+    const vigentes = [...this.filas.values()].filter((c) => c.vigente && filtro(c));
+    return vigentes.sort((a, b) => b.propsSnapshot.otorgadoEn.getTime() - a.propsSnapshot.otorgadoEn.getTime())[0] ?? null;
+  }
   async buscarParentalVigente(cuentaId: string) {
-    return [...this.filas.values()].find((c) => c.cuentaResponsableId === cuentaId && c.tipo === 'PARENTAL' && c.vigente) ?? null;
+    return this.masReciente((c) => c.cuentaResponsableId === cuentaId && c.tipo === 'PARENTAL');
   }
   async buscarInstitucionalVigente(cuentaId: string, aulaId: string) {
-    return [...this.filas.values()].find((c) => c.cuentaResponsableId === cuentaId && c.tipo === 'INSTITUCIONAL' && c.aulaId === aulaId && c.vigente) ?? null;
+    return this.masReciente((c) => c.cuentaResponsableId === cuentaId && c.tipo === 'INSTITUCIONAL' && c.aulaId === aulaId);
   }
   async listarPorIds(ids: string[]) { return ids.map((id) => this.filas.get(id)).filter((c): c is Consentimiento => !!c); }
 }
@@ -89,7 +110,9 @@ export class VerificacionesEnMemoria implements VerificacionRepository {
     return [...this.filas.values()].find((v) => v.codigo.value === codigo && v.tipo === tipo) ?? null;
   }
   async listarRecientes(cuentaId: string, tipo: TipoVerificacion, desde: Date) {
-    return [...this.filas.values()].filter((v) => v.cuentaId === cuentaId && v.tipo === tipo && v.creadoEn >= desde);
+    return [...this.filas.values()]
+      .filter((v) => v.cuentaId === cuentaId && v.tipo === tipo && v.creadoEn >= desde)
+      .sort((a, b) => b.creadoEn.getTime() - a.creadoEn.getTime());
   }
   async reemplazarVigentes(cuentaId: string, tipo: TipoVerificacion, ahora: Date) {
     const vigentes = [...this.filas.values()].filter(
@@ -109,7 +132,10 @@ export class SesionesEnMemoria implements SesionRepository {
   async revocarTodasDe(sujetoId: string, ahora: Date) {
     for (const s of this.filas.values()) if (s.sujetoId === sujetoId) s.revocar(ahora);
   }
-  async registrarRefreshUsado(hash: string, sesionId: string) { this.refreshUsados.set(hash, sesionId); }
+  /** Igual que la base: el primer registro de un token usado manda. */
+  async registrarRefreshUsado(hash: string, sesionId: string) {
+    if (!this.refreshUsados.has(hash)) this.refreshUsados.set(hash, sesionId);
+  }
   async sesionDeRefreshUsado(hash: string) { return this.refreshUsados.get(hash) ?? null; }
 }
 

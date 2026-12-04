@@ -32,8 +32,15 @@ export class DiagnosticosEnMemoria implements DiagnosticoRepository {
     return true;
   }
   async guardar(d: Diagnostico) {
-    if (!this.filas.has(d.id)) throw new Error('No existe');
-    this.filas.set(d.id, copiar(d));
+    const actual = this.filas.get(d.id);
+    if (!actual) throw new Error('No existe');
+    // Como la base: lo ya respondido no se reescribe (una copia vieja no lo pisa); solo se agregan las respuestas
+    // nuevas y vuelven ordenadas por la hora en que se dieron.
+    const previas = actual.snapshot.respuestas;
+    const ya = new Set(previas.map((r) => r.itemId));
+    const s = structuredClone(d.snapshot) as Diagnostico['snapshot'];
+    const respuestas = [...previas, ...s.respuestas.filter((r) => !ya.has(r.itemId))].sort((a, b) => a.respondidaEn.getTime() - b.respondidaEn.getTime());
+    this.filas.set(d.id, Diagnostico.desdePersistencia({ ...s, respuestas }));
   }
   async pendienteDe(estudianteId: string) {
     const d = [...this.filas.values()].find((x) => x.estudianteId === estudianteId && x.estado !== 'FINALIZADO');

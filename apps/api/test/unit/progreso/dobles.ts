@@ -49,9 +49,11 @@ export class PerfilesEnMemoria implements PerfilRepository {
     for (const c of perfil.cambios()) {
       if (c.origenId && this.historial.some((x) => x.origen === c.origen && x.origenId === c.origenId && x.habilidad === c.habilidad)) throw new MaestriaDesactualizadaError();
     }
+    const nuevas = perfil.todas().map((m) => ({ ...m, version: m.version + (cambiadas.has(m.habilidad) ? 1 : 0) }));
+    // Igual que la base: en un perfil ya guardado solo se escriben las habilidades que cambiaron.
     this.filas.set(
       perfil.estudianteId,
-      perfil.todas().map((m) => ({ ...m, version: m.version + (cambiadas.has(m.habilidad) ? 1 : 0) })),
+      guardadas && perfil.estaPersistido ? guardadas.map((g) => (cambiadas.has(g.habilidad) ? (nuevas.find((n) => n.habilidad === g.habilidad) ?? g) : g)) : nuevas,
     );
     for (const c of perfil.cambios()) this.historial.push({ estudianteId: perfil.estudianteId, habilidad: c.habilidad, anterior: c.anterior, nuevo: c.nuevo, origen: c.origen, origenId: c.origenId });
     perfil.confirmarCambios();
@@ -67,7 +69,11 @@ export class RecomendacionesEnMemoria implements RecomendacionRepository {
   reemplazos = 0;
 
   async vigentes(estudianteId: string) {
-    return this.guardadas.filter((g) => g.estudianteId === estudianteId && g.vigente).sort((a, b) => a.prioridad - b.prioridad).map((g) => g.r);
+    // Igual que la base: solo lo que identifica a cada recomendación, en orden de prioridad.
+    return this.guardadas
+      .filter((g) => g.estudianteId === estudianteId && g.vigente)
+      .sort((a, b) => a.prioridad - b.prioridad)
+      .map(({ r }) => ({ tipo: r.tipo, lecturaId: r.lecturaId, asignacionId: r.asignacionId, habilidad: r.habilidad }));
   }
 
   async reemplazar(estudianteId: string, recomendaciones: Recomendacion[]) {

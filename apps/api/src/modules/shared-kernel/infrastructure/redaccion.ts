@@ -14,8 +14,8 @@ const REGLAS: [RegExp, string][] = [
   [/(la_refresh=)[^;\s]+/gi, '$1[REDACTADO]'],
   // JWT (cabecera.cuerpo.firma).
   [/eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]*/g, '[JWT]'],
-  // Hashes argon2.
-  [/\$argon2(?:id|i|d)\$[^\s"',]+/g, '[HASH]'],
+  // Hashes argon2 completos: sus parámetros llevan comas ($m=65536,t=3,p=4$sal$huella).
+  [/\$argon2(?:id|i|d)\$[^\s"']+/g, '[HASH]'],
   // Huellas SHA-256 y tokens opacos de 32 bytes en base64url.
   [/\b[0-9a-f]{64}\b/gi, '[HUELLA]'],
   [/(?<![A-Za-z0-9_-])[A-Za-z0-9_-]{43}(?![A-Za-z0-9_-])/g, '[TOKEN]'],

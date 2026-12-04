@@ -17,6 +17,8 @@
                     "format":  "prettier --write .",
                     "format:check":  "prettier --check .",
                     "contracts:generate":  "node packages/contracts/scripts/generate.mjs",
+                    "test":  "npm run test --workspace @lectoaventura/api && npm run test --workspace @lectoaventura/web",
+                    "test:cobertura":  "node scripts/metricas-pruebas.mjs",
                     "test:unit":  "npm run test:cov --workspace @lectoaventura/api",
                     "test:int":  "npm run test:int --workspace @lectoaventura/api",
                     "test:e2e":  "npm run test --workspace @lectoaventura/tests-e2e",
@@ -40,7 +42,9 @@
                             "typescript-eslint":  "^8.14.0",
                             "globals":  "^15.12.0",
                             "prettier":  "^3.3.3",
-                            "typescript":  "^5.6.3"
+                            "typescript":  "^5.6.3",
+                            "vitest":  "^3.2.7",
+                            "@vitest/coverage-v8":  "^3.2.7"
                         },
     "overrides":  {
                       "body-parser":  "^1.20.9",

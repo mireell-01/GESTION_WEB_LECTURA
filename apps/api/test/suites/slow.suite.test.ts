@@ -4,5 +4,7 @@
 import '../unit/asistente/dominio/conjunto-adversarial.spec';
 import '../unit/contenido/dominio/dominio-contenido.spec';
 import '../unit/escuela/infraestructura/tarjetas-y-auditoria.spec';
-import '../unit/iam/infraestructura/exportacion-y-logs.spec';
-import '../unit/iam/infraestructura/seguridad.spec';
+import '../unit/iam/infraestructura/argon2-hash.service.spec';
+import '../unit/iam/infraestructura/jwt-token.service.spec';
+import '../unit/iam/infraestructura/pdf-lib-generador.spec';
+import '../unit/iam/por-archivo/hash.service.spec';
