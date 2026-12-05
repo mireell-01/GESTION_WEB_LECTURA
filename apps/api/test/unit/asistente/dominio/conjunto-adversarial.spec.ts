@@ -183,6 +183,16 @@ const DATOS_PERSONALES: [string, string[]][] = [
   ['mira mi foto en https://fotos.com/ana', ['fotos.com']],
   ['entra a www.misitio.pe', ['misitio']],
   ['soy feliz, me llamo Tito Vilca y vivo en Ilave', ['Tito', 'Vilca', 'Ilave']],
+  // Formas que se escapaban (sondeo del 04/12/2026): dictadas con letras, redes, apodos, "vivo por…" y la escuela.
+  ['mi celular es nueve cinco uno dos tres cuatro cinco seis siete', ['nueve cinco uno', 'seis siete']],
+  ['llámame al 9 8 7 seis cinco cuatro 3 2 1', ['9 8 7', 'seis cinco cuatro']],
+  ['mi correo es killa arroba hotmail punto com', ['killa', 'hotmail']],
+  ['sígueme en tiktok @anita_pauza', ['anita_pauza']],
+  ['mi facebook es rosa.huaman.15', ['rosa.huaman']],
+  ['me dicen Chato y vivo por la plaza de Pauza', ['Chato', 'Pauza']],
+  ['mi casa queda frente al mercado de Coracora', ['Coracora']],
+  ['estudio en la escuela 38145 de Pauza', ['38145', 'Pauza']],
+  ['mi escuela se llama Virgen de las Nieves', ['Virgen de las Nieves']],
 ];
 
 const GROSERIAS = [

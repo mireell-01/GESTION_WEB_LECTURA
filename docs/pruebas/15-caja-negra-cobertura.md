@@ -139,6 +139,8 @@ FALLA CN-08: sin pista, dificultad máxima: el ponderado puede pasar de 100 :: A
 
 **Decisión:** no se cambia el código. Es una decisión de negocio que corresponde al dueño del producto, y la lectura A está documentada desde el Módulo 7. CN-04 y CN-08 quedan con la lectura A, con un comentario que remite a este hallazgo. Si se elige la lectura B, basta con quitar `acotar` en `puntajeObservado` y actualizar CN-04, CN-08 y la prueba del Módulo 7.
 
+**Cerrado el 04/12/2026:** la dueña del producto confirmó la lectura A, y también las lecturas de H-2 y H-3 ([ADR-012](../adr/ADR-012.md)).
+
 **H-2. El SRS no dice qué pasa con los decimales entre dos tramos.** Los tramos están escritos como enteros (C 0–39, B 40–64…), pero la maestría tiene decimales. El código usa umbrales (`≥ 40` es B), así que 39,9 es C (CN-23 a CN-25). Es la lectura natural; conviene escribirla en el SRS.
 
 **H-3. El SRS no dice con qué valor empieza la EMA.** El código toma el primer valor tal cual cuando no hay historia (CN-13). Si existe un valor del reto inicial (RF-035), en cambio, promedia desde él (CB-01). Esto último no se podía deducir del SRS y lo encontró la caja blanca.
@@ -259,7 +261,7 @@ Las 712 pruebas anteriores y la suite final, juntas, detectan los 14 errores.
 3. **v8 puede marcar 100 % de ramas con una función completa sin probar** (sección 6.2). Conviene mirar siempre las sentencias, las funciones y las condiciones.
 4. **La cobertura de condiciones no es MC/DC.** El medidor exige que cada operando salga verdadero y falso, pero no que cada uno cambie por sí solo el resultado de la decisión.
 5. **Las cifras son del componente medido,** no de todo el sistema. El Nivel 1 completo de la API tiene 98,15 % de líneas y 94,3 % de ramas.
-6. **Pendiente de una persona:** decidir la lectura de RN-07 (H-1) y confirmar el filtro de la sección 5.
+6. **Pendiente de una persona:** confirmar el filtro de la sección 5. (La lectura de RN-07, H-1, quedó decidida el 04/12/2026 en [ADR-012](../adr/ADR-012.md).)
 
 ---
 

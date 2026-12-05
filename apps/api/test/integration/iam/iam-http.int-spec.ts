@@ -107,6 +107,14 @@ describe('[IAM][Core][Slow] Sesión con refresh token rotativo (RF-003, RF-010, 
     expect(cookieRefresh(renovada)).toBeDefined();
   });
 
+  it('RF-003: sin cookie no hay sesión que renovar (204 sin cuerpo ni cookies); una cookie inválida sigue siendo 401', async () => {
+    const sinCookie = await t.http().post(`${API}/auth/refresh`).expect(204);
+    expect(sinCookie.text).toBe('');
+    expect(sinCookie.headers['set-cookie']).toBeUndefined();
+    const invalida = await t.http().post(`${API}/auth/refresh`).set('Cookie', 'la_refresh=no-es-un-token').expect(401);
+    expect(cookieRefresh(invalida)).toMatch(/la_refresh=;/);
+  });
+
   it('ADR-005: reutilizar un refresh anterior revoca toda la sesión (401, cookie borrada, evento)', async () => {
     const { cookie, token } = await cuentaConSesion('robo@lectoaventura.test');
     const viejo = cookie.split(';')[0] as string;

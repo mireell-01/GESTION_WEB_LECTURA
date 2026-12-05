@@ -63,6 +63,11 @@ describe('[IAM][Core][Fast] Registro de cuenta adulta (RF-001)', () => {
     expect(await mensajes(RegistrarCuentaRequestDto, { ...registro, email: 'x', rol: 'OTRO' })).toEqual(
       expect.arrayContaining(['Escribe un correo electrónico válido', 'Elige si eres docente o familiar']),
     );
+    // También el nombre: vacío, de una letra o demasiado largo (antes salía en inglés).
+    for (const nombre of ['', 'A']) {
+      expect(await mensajes(RegistrarCuentaRequestDto, { ...registro, nombre }), String(nombre)).toEqual(['Escribe tu nombre y apellido']);
+    }
+    expect(await mensajes(RegistrarCuentaRequestDto, { ...registro, nombre: 'a'.repeat(121) })).toEqual(['El nombre puede tener hasta 120 caracteres']);
   });
 });
 

@@ -33,7 +33,7 @@ describe('[Progreso][Core][Fast] Caja negra: puntaje ponderado (RN-07: puntaje �
 
   // El SRS dice "puntaje ponderado … × 100, acotada a 0–100" sin aclarar si se acota cada ítem o solo la
   // maestría. Los casos se diseñaron con la segunda lectura (110 y 130) y fallaron: el código acota cada ítem,
-  // decisión del Módulo 7. Quedan con la decisión vigente; el hallazgo H-1 del informe pide confirmarla.
+  // decisión del Módulo 7. La dueña del producto la confirmó el 04/12/2026 (hallazgo H-1, docs/adr/ADR-012.md).
   it.each([
     ['CN-04', 'sin pista, dificultad media: 110 se acota a 100', 1, 3],
     ['CN-08', 'sin pista, dificultad máxima: 130 se acota a 100', 1, 5],

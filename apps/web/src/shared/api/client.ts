@@ -37,11 +37,14 @@ export function alTerminarSesion(oyente: () => void): () => void {
   return () => oyentesSesionTerminada.delete(oyente);
 }
 
-/** Pide un access token nuevo con la cookie de refresh. Varias llamadas simultáneas comparten una. */
+/**
+ * Pide un access token nuevo con la cookie de refresh. Varias llamadas simultáneas comparten una.
+ * 204: no había sesión que renovar (visitante sin cookie).
+ */
 export function renovarSesion(): Promise<RespuestaSesion | null> {
   renovacionEnCurso ??= fetch(`${BASE_API}/auth/refresh`, { method: 'POST', credentials: 'same-origin' })
     .then(async (res) => {
-      if (!res.ok) return null;
+      if (!res.ok || res.status === 204) return null;
       const datos = (await res.json()) as RespuestaSesion;
       accessToken = datos.accessToken;
       return datos;
