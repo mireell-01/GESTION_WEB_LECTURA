@@ -6,11 +6,51 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { Alerta, BarraProgreso, Boton, Cargando, clasesBoton, Icono, Mascota } from '@lectoaventura/ui';
 
+import { IconoLectura } from '@/features/lectura/iconos';
+import { LETRAS } from '@/features/lectura/tipos';
+import { leerEnVozAlta, puedeLeerEnVozAlta } from '@/features/lectura/voz';
 import { api, ErrorApi, mensajeDeError } from '@/shared/api/client';
 
-import { estrellas, HABILIDAD_INFANTIL, Pregunta, Reto as RetoDatos, ResultadoReto } from './tipos';
+import { estrellas, HABILIDAD_INFANTIL, Pregunta, Reto as RetoDatos, ResultadoReto, textosParaEscuchar } from './tipos';
 
-const LETRAS = ['A', 'B', 'C', 'D', 'E'];
+type Parte = 'lectura' | 'pregunta';
+
+/**
+ * RF-050: una sola voz para la lectura y la pregunta del reto. Si suena una y se toca la otra, la primera
+ * se calla; tocar otra vez la que suena la detiene. Al pasar a otra pregunta (o salir), se calla.
+ */
+function useVozDelReto(itemId: string | null) {
+  const [disponible, setDisponible] = useState(false);
+  const [sonando, setSonando] = useState<Parte | null>(null);
+  const detener = useRef<(() => void) | null>(null);
+
+  const parar = useCallback(() => {
+    detener.current?.();
+    detener.current = null;
+    setSonando(null);
+  }, []);
+
+  useEffect(() => {
+    setDisponible(puedeLeerEnVozAlta());
+  }, []);
+  useEffect(() => parar, [itemId, parar]);
+
+  const escuchar = (parte: Parte, textos: string[]) => {
+    const eraEsta = sonando === parte;
+    parar();
+    if (eraEsta) return;
+    setSonando(parte);
+    detener.current = leerEnVozAlta(textos, {
+      velocidad: 0.9,
+      alTerminar: () => {
+        detener.current = null;
+        setSonando(null);
+      },
+    });
+  };
+
+  return { disponible, sonando, escuchar };
+}
 
 type Paso =
   | { tipo: 'cargando' }
@@ -23,6 +63,7 @@ type Paso =
  * El reto del estudiante (RF-034 a RF-036): una pregunta a la vez, con su lectura a la vista. No se
  * dice si cada respuesta está bien o mal: es un reto para conocerlo, no un examen. Puede pausarse y
  * continuar después (RF-036); al terminar, ve lo que ya domina (RF-035) y su mapa queda listo (RF-033).
+ * A los 6 y 7 años (R1), la lectura y la pregunta también se escuchan (RF-050), como en las lecturas.
  */
 export function Reto() {
   const router = useRouter();
@@ -51,6 +92,7 @@ export function Reto() {
   useEffect(() => {
     if (itemId) enunciado.current?.focus();
   }, [itemId]);
+  const voz = useVozDelReto(itemId);
 
   const responder = async (indice: number) => {
     if (paso.tipo !== 'pregunta' || enviando) return;
@@ -107,6 +149,8 @@ export function Reto() {
   if (paso.tipo === 'resultado') return <Resultado resultado={paso.resultado} />;
 
   const { pregunta, reto } = paso;
+  const conVoz = voz.disponible && pregunta.leerEnVozAlta;
+  const textos = textosParaEscuchar(pregunta);
   return (
     <div className="pila reto">
       <header className="reto__cabecera">
@@ -123,12 +167,28 @@ export function Reto() {
           {pregunta.lectura.titulo}
         </h2>
         <p>{pregunta.lectura.texto}</p>
+        {conVoz ? (
+          <div className="lector-voz">
+            <Boton variante="secundario" onClick={() => voz.escuchar('lectura', textos.lectura)} aria-pressed={voz.sonando === 'lectura'}>
+              <IconoLectura nombre="parlante" />
+              {voz.sonando === 'lectura' ? 'Parar' : 'Escuchar la lectura'}
+            </Boton>
+          </div>
+        ) : null}
       </article>
 
       <fieldset className="reto__pregunta" disabled={enviando} aria-labelledby="reto-enunciado">
         <h3 id="reto-enunciado" ref={enunciado} tabIndex={-1}>
           {pregunta.enunciado}
         </h3>
+        {conVoz ? (
+          <div className="lector-voz">
+            <Boton variante="fantasma" tamano="pequeno" onClick={() => voz.escuchar('pregunta', textos.pregunta)} aria-pressed={voz.sonando === 'pregunta'}>
+              <IconoLectura nombre="parlante" tamano={20} />
+              {voz.sonando === 'pregunta' ? 'Parar' : 'Escuchar la pregunta'}
+            </Boton>
+          </div>
+        ) : null}
         <ul className="reto__opciones">
           {pregunta.opciones.map((opcion, i) => (
             <li key={opcion}>

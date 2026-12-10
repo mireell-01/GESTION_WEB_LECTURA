@@ -54,7 +54,7 @@ describe('[Diagnostico][Core][Fast] Diagnóstico: reto del estudiante y reevalua
     it('la pregunta llega sin habilidad ni respuesta, y con su lectura', async () => {
       const { id } = await e.reto.comenzar(NINO);
       const item = await e.reto.siguiente(NINO, id as string);
-      expect(item).toEqual({ itemId: generarBanco('R2', 'A')[0]!.id, numero: 1, total: 15, lectura: { titulo: 'Lectura 1', texto: 'Había una vez…' }, enunciado: 'Pregunta 1 (A)', opciones: ['Primera', 'Correcta', 'Tercera'] });
+      expect(item).toEqual({ itemId: generarBanco('R2', 'A')[0]!.id, numero: 1, total: 15, lectura: { titulo: 'Lectura 1', texto: 'Había una vez…' }, enunciado: 'Pregunta 1 (A)', opciones: ['Primera', 'Correcta', 'Tercera'], leerEnVozAlta: false });
       expect(JSON.stringify(item)).not.toMatch(/indiceCorrecto|habilidad|nivelDificultad/);
     });
 

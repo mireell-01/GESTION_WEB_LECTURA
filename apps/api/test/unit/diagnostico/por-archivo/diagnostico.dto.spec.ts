@@ -44,6 +44,15 @@ describe('[Diagnostico][Menor][Fast] Vistas del Diagnóstico', () => {
     expect(banco[1]!.opciones).not.toContain('inventada');
   });
 
+  it.each([
+    ['R1', true],
+    ['R2', false],
+    ['R3', false],
+  ] as const)('RF-050: en %s la lectura y la pregunta se escuchan = %s (igual que en las lecturas)', (rangoEdad, voz) => {
+    const d = Diagnostico.crearInicial({ id: 'd-1', estudianteId: 'nino-1', rangoEdad });
+    expect(vistaItem(banco[0]!, d).leerEnVozAlta).toBe(voz);
+  });
+
   it('el resultado: las 5 habilidades en orden, con su nombre, nivel y etiqueta; sin nivel declarado con 2 preguntas', () => {
     const { d, resultado } = terminado();
     const habilidades = vistaHabilidades(resultado);

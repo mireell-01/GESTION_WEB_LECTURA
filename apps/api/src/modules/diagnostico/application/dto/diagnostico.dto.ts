@@ -26,6 +26,8 @@ export interface ItemVista {
   lectura: { titulo: string; texto: string };
   enunciado: string;
   opciones: string[];
+  /** RF-050: en R1 (6–7 años) la lectura y la pregunta también se escuchan, como en las lecturas. */
+  leerEnVozAlta: boolean;
 }
 
 export interface RespuestaVista {
@@ -64,6 +66,7 @@ export function vistaItem(item: ItemDiagnostico, d: Diagnostico): ItemVista {
     lectura: { titulo: item.lectura.titulo, texto: item.lectura.texto },
     enunciado: item.enunciado,
     opciones: [...item.opciones],
+    leerEnVozAlta: d.rangoEdad === 'R1',
   };
 }
 

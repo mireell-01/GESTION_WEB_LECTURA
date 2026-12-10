@@ -3,6 +3,7 @@ import { expect, Page, test as base } from '@playwright/test';
 import { claveDelEnunciado, retoTerminado } from '../../support/diagnostico';
 import { abrirAula, docenteConAula, PIN_PRUEBA, tabletDelAulaActivada } from '../../support/escuela';
 import { escribirPin, esperarAreaEstudiante, ipSimulada, salirDelPanel } from '../../support/iam';
+import { vozSimulada } from '../../support/lectura';
 
 /** Cada prueba es un dispositivo distinto (IP simulada): así el límite de ingresos por IP (RNF-019) no las mezcla. */
 const test = base.extend({
@@ -64,6 +65,7 @@ test.describe('[Diagnostico][Core][Slow] Diagnóstico: reto inicial y de repaso 
     // RF-034: una pregunta a la vez, con su lectura a la vista y sin decir si acertó.
     await expect(contador(page, 1)).toBeVisible();
     await expect(page.getByRole('article')).toContainText('Killa');
+    await expect(page.getByRole('button', { name: /^Escuchar la/ })).toHaveCount(0); // RF-050: a los 8 años lee solo
     for (let i = 0; i < 4; i++) await responder(page, ['LIT', 'VOC']);
     await expect(contador(page, 5)).toBeVisible();
 
@@ -98,6 +100,37 @@ test.describe('[Diagnostico][Core][Slow] Diagnóstico: reto inicial y de repaso 
     await expect(page.getByRole('link', { name: /^Entrar al mundo/ })).toHaveCount(0);
     await page.getByRole('link', { name: 'Ir a mi reto' }).click();
     await expect(contador(page, 1)).toBeVisible();
+  });
+
+  test('RF-050: a los 6 años el reto también se escucha (la lectura y la pregunta, con una sola voz)', async ({ page, request }) => {
+    await vozSimulada(page, '');
+    const aula = await docenteConAula(request, [{ alias: 'Lía', avatar: 'koala', anioNacimiento: new Date().getFullYear() - 6 }]);
+    await tabletDelAulaActivada(page, request, aula);
+    await entrar(page, 'Lía');
+    await page.getByRole('region', { name: '¡Tu reto inicial te espera!' }).getByRole('link', { name: '¡Empezar mi reto!' }).click();
+    await expect(page.getByText('Pregunta 1 de 10', { exact: true })).toBeVisible();
+    const frases = () => page.evaluate(() => (window as unknown as { __frases: { texto: string }[] }).__frases.map((f) => f.texto));
+
+    // La lectura: primero su título, luego oración por oración; mientras suena, el botón dice «Parar».
+    const lectura = page.getByRole('article');
+    const titulo = (await lectura.getByRole('heading', { level: 2 }).textContent()) as string;
+    await lectura.getByRole('button', { name: 'Escuchar la lectura' }).click();
+    await expect(lectura.getByRole('button', { name: 'Parar' })).toBeVisible();
+    expect((await frases())[0]).toBe(titulo);
+
+    // La pregunta calla la lectura (una sola voz) y lee el enunciado y cada opción con su letra.
+    const enunciado = (await page.getByRole('heading', { level: 3 }).textContent()) as string;
+    await page.getByRole('button', { name: 'Escuchar la pregunta' }).click();
+    await expect(lectura.getByRole('button', { name: 'Escuchar la lectura' })).toBeVisible();
+    await expect.poll(frases).toEqual(expect.arrayContaining([enunciado, expect.stringMatching(/^A: /), expect.stringMatching(/^B: /)]));
+    await expect(page.getByRole('button', { name: 'Escuchar la pregunta' })).toBeVisible(); // terminó de hablar
+
+    // Al responder, la voz se calla y la siguiente pregunta también se escucha.
+    await lectura.getByRole('button', { name: 'Escuchar la lectura' }).click();
+    await page.getByRole('button', { name: /^Opción A:/ }).click();
+    await expect(page.getByText('Pregunta 2 de 10', { exact: true })).toBeVisible();
+    await expect(lectura.getByRole('button', { name: 'Escuchar la lectura' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Escuchar la pregunta' })).toBeVisible();
   });
 
   test('RF-037: la docente asigna un reto de repaso y ve cuánto avanzó cada habilidad', async ({ page, request }) => {
