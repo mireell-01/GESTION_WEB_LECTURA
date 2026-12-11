@@ -20,7 +20,7 @@ describe('[Diagnostico][Menor][Fast] Ítem del banco del diagnóstico', () => {
   it('lo que sale hacia el niño no lleva la respuesta, la habilidad ni la dificultad', () => {
     const [item] = generarBanco('R2', 'A') as [ItemDiagnostico];
     const vista = vistaItem(item, Diagnostico.crearInicial({ id: 'd-1', estudianteId: 'nino-1', rangoEdad: 'R2' }));
-    expect(Object.keys(vista).sort()).toEqual(['enunciado', 'itemId', 'lectura', 'numero', 'opciones', 'total']);
+    expect(Object.keys(vista).sort()).toEqual(['enunciado', 'itemId', 'lectura', 'leerEnVozAlta', 'numero', 'opciones', 'total']);
     expect(vista.lectura).toEqual({ titulo: item.lectura.titulo, texto: item.lectura.texto });
   });
 });

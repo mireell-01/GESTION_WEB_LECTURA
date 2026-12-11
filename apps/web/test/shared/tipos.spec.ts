@@ -13,7 +13,7 @@ import {
   MODALIDADES_POR_TIPO,
   TIPOS_ACTIVIDAD,
 } from '@/features/contenido/tipos';
-import { estrellas, HABILIDAD_CORTA, HABILIDAD_INFANTIL, ORDEN } from '@/features/diagnostico/tipos';
+import { estrellas, HABILIDAD_CORTA, HABILIDAD_INFANTIL, ORDEN, textosParaEscuchar } from '@/features/diagnostico/tipos';
 import { diaEnPalabras, EMOJI_STICKER, guardarArchivo, hoyEnLima, NOMBRE_GRADO, NOMBRE_STICKER } from '@/features/escuela/tipos';
 import { EMOJI_INSIGNIA, EMOJI_RECOMPENSA, LUGAR_ACCESORIO, motivoInfantil, PISTA_INSIGNIA } from '@/features/gamificacion/tipos';
 import { MESES, NOMBRE_RANGO } from '@/features/iam/tipos';
@@ -92,6 +92,41 @@ describe('[Diagnóstico][Core][Fast] Estrellas del niño: un logro, nunca una no
     [100, 3],
   ])('maestría %d → %d estrellas', (valor, esperado) => {
     expect(estrellas(valor)).toBe(esperado);
+  });
+});
+
+describe('[Diagnostico][Menor][Fast] Lo que dice la voz en el reto inicial a los 6 y 7 años (RF-050)', () => {
+  const toby = {
+    lectura: {
+      titulo: 'Toby en el parque',
+      texto: 'Toby es un perro pequeño. Tiene manchas negras. Cada mañana corre al parque con Ana. Allí juega con una pelota roja. Cuando se cansa, toma agua y duerme bajo un árbol.',
+    },
+    enunciado: '¿Por qué Toby toma agua?',
+    opciones: ['Porque corrió y jugó mucho', 'Porque la pelota es roja', 'Porque Ana se fue'],
+  };
+
+  it('la lectura: primero el título y luego cada oración por separado (la voz hace sus pausas)', () => {
+    expect(textosParaEscuchar(toby).lectura).toEqual([
+      'Toby en el parque',
+      'Toby es un perro pequeño.',
+      'Tiene manchas negras.',
+      'Cada mañana corre al parque con Ana.',
+      'Allí juega con una pelota roja.',
+      'Cuando se cansa, toma agua y duerme bajo un árbol.',
+    ]);
+  });
+
+  it('la pregunta: el enunciado y cada opción con su letra, como en las lecturas', () => {
+    expect(textosParaEscuchar(toby).pregunta).toEqual(['¿Por qué Toby toma agua?', 'A: Porque corrió y jugó mucho', 'B: Porque la pelota es roja', 'C: Porque Ana se fue']);
+  });
+
+  it.each([
+    ['signos de admiración y de pregunta', '¡Qué día tan bonito! ¿Vamos al río? Sí, vamos.', ['¡Qué día tan bonito!', '¿Vamos al río?', 'Sí, vamos.']],
+    ['puntos suspensivos y saltos de línea', 'Había una vez…\nun cóndor.', ['Había una vez…', 'un cóndor.']],
+    ['una última frase sin punto', 'Killa canta. Su mamá la escucha', ['Killa canta.', 'Su mamá la escucha']],
+    ['un texto vacío (solo se lee el título)', '   ', []],
+  ])('con %s, no se pierde ni se repite nada', (_caso, texto, oraciones) => {
+    expect(textosParaEscuchar({ ...toby, lectura: { titulo: 'T', texto } }).lectura).toEqual(['T', ...oraciones]);
   });
 });
 

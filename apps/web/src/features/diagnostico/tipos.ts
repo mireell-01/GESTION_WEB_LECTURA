@@ -1,5 +1,7 @@
 /** Tipos de las respuestas del Diagnóstico que usa la web (RF-034 a RF-037) y sus nombres en pantalla. */
 
+import { LETRAS } from '@/features/lectura/tipos';
+
 export type TipoReto = 'INICIAL' | 'REEVALUACION';
 export type EstadoReto = 'NO_INICIADO' | 'EN_CURSO' | 'PAUSADO' | 'FINALIZADO';
 export type Habilidad = 'LIT' | 'INF' | 'VOC' | 'CRI' | 'ARG';
@@ -24,6 +26,20 @@ export interface Pregunta {
   lectura: { titulo: string; texto: string };
   enunciado: string;
   opciones: string[];
+  /** RF-050: en R1 (6–7 años) la lectura y la pregunta también se escuchan, como en las lecturas. */
+  leerEnVozAlta: boolean;
+}
+
+/**
+ * RF-050: lo que dice la voz en el reto. La lectura, oración por oración (frases cortas: la voz no se corta
+ * a media lectura y hace pausas naturales), y la pregunta con sus opciones y su letra, como en las lecturas.
+ */
+export function textosParaEscuchar(p: Pick<Pregunta, 'lectura' | 'enunciado' | 'opciones'>): { lectura: string[]; pregunta: string[] } {
+  const oraciones = (p.lectura.texto.match(/[^.!?…]+[.!?…]*/g) ?? []).map((o) => o.trim()).filter(Boolean);
+  return {
+    lectura: [p.lectura.titulo, ...oraciones],
+    pregunta: [p.enunciado, ...p.opciones.map((o, i) => `${LETRAS[i]}: ${o}`)],
+  };
 }
 
 export interface ResultadoReto {

@@ -88,7 +88,7 @@ describe('[Diagnostico][Core][Slow] Reto inicial (RF-034, RF-036, RN-05)', () =>
     expect(r).toMatchObject({ tipo: 'INICIAL', estado: 'EN_CURSO', respondidos: 0, total: 15 });
     expect((await t.http().post(`${API}/diagnosticos`).set(bearer(ninos.mateo.token)).expect(201)).body.id).toBe(retoMateo); // vuelve a entrar: el mismo
     const { item } = (await t.http().get(`${API}/diagnosticos/${retoMateo}/siguiente-item`).set(bearer(ninos.mateo.token)).expect(200)).body;
-    expect(item).toMatchObject({ numero: 1, total: 15, lectura: { titulo: 'Killa y el cóndor' }, enunciado: '¿Qué comía Killa cada mañana?' });
+    expect(item).toMatchObject({ numero: 1, total: 15, lectura: { titulo: 'Killa y el cóndor' }, enunciado: '¿Qué comía Killa cada mañana?', leerEnVozAlta: false });
     expect(item.opciones).toHaveLength(4);
     expect(JSON.stringify(item)).not.toMatch(/indice|correcta|habilidad|dificultad/i);
   });
@@ -150,9 +150,9 @@ describe('[Diagnostico][Core][Slow] Nivel inicial y posición en el mapa (RF-035
     await t.http().post(`${API}/diagnosticos`).set(bearer(ninos.mateo.token)).expect(409); // el inicial no se repite
   });
 
-  it('Lía (6 años) tiene 10 preguntas de su edad; sin LIT ni VOC empieza en el Explorador', async () => {
+  it('Lía (6 años) tiene 10 preguntas de su edad, que también escucha; sin LIT ni VOC empieza en el Explorador', async () => {
     const { id } = (await t.http().post(`${API}/diagnosticos`).set(bearer(ninos.lia.token)).expect(201)).body;
-    expect((await t.http().get(`${API}/diagnosticos/${id}/siguiente-item`).set(bearer(ninos.lia.token))).body.item).toMatchObject({ total: 10, lectura: { titulo: 'Toby en el parque' } });
+    expect((await t.http().get(`${API}/diagnosticos/${id}/siguiente-item`).set(bearer(ninos.lia.token))).body.item).toMatchObject({ total: 10, lectura: { titulo: 'Toby en el parque' }, leerEnVozAlta: true }); // RF-050: a los 6 años también se escucha
     await responderTodo(ninos.lia.token, id, ['INF', 'CRI', 'ARG']);
     expect((await t.http().post(`${API}/diagnosticos/${id}/finalizar`).set(bearer(ninos.lia.token)).expect(200)).body).toMatchObject({ aciertos: 6, total: 10 });
     const mapa = (await t.http().get(`${API}/aventura/mapa`).set(bearer(ninos.lia.token)).expect(200)).body;
